@@ -82,6 +82,7 @@
   .taken .off { color: #9AA8B6; }
   .box { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--text); border-radius: 2px; flex-shrink: 0; }
   .print-only { display: none; }
+  .instr { margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--err); background: var(--errbg); border-radius: 6px; padding: 3px 8px; display: inline-block; }
 
   /* klanten */
   .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -188,13 +189,14 @@
       <h1>Klanten</h1>
       <span class="muted" id="k-count"></span>
       <span class="spacer"></span>
-      <input type="search" id="k-search" placeholder="Zoek op naam, gemeente of adres" style="min-width:260px">
+      <input type="search" id="k-search" placeholder="Zoek op naam, klantnummer, gemeente of adres" style="min-width:260px">
       <button class="btn" id="k-new">+ Nieuwe klant</button>
     </div>
 
     <div class="card" id="k-form" hidden style="margin-bottom:16px">
       <h2 id="k-form-title" style="margin-bottom:12px">Klant</h2>
       <div class="grid2">
+        <label class="f">Klantnummer<input id="f-nr"></label>
         <label class="f">Naam<input id="f-naam"></label>
         <label class="f">Adres<input id="f-adres"></label>
         <label class="f">Postcode<input id="f-postcode"></label>
@@ -211,7 +213,9 @@
         </select></label>
         <label class="f">Eerste beurt op<input id="f-anker" type="date"></label>
         <div id="f-hint" class="msg ok" style="align-self:end"></div>
+        <label class="f">Einddatum (mag leeg)<input id="f-eind" type="date"></label>
         <label class="f" style="grid-column:1/-1">Notitie voor de ploeg (sleutel, hond, ...)<input id="f-notitie"></label>
+        <label class="f" style="grid-column:1/-1">Veiligheid / instructie (wordt opvallend afgedrukt)<input id="f-instructie" placeholder="bv. werken met machines alleen 's avonds"></label>
       </div>
 
       <h2 style="margin:20px 0 4px">Werk en prijzen</h2>
@@ -370,7 +374,9 @@ const ploegenOp = (n) => Math.min(MAX_PLOEGEN, dagPloegen[isoOf(n)] || INSTELLIN
 
 // ---------- schema-rekenwerk ----------
 function occurrences(k, a, b) {
+  if (k.eind) b = Math.min(b, dn(k.eind));
   const out = [];
+  if (a > b) return out;
   if (k.schema === "w2") {
     const an = dn(k.anker);
     if (b < an) return out;
@@ -575,6 +581,8 @@ function visitRow(v, D, isLate, np) {
   const b = document.createElement("b"); b.textContent = v.k.naam; c1.appendChild(b);
   if (v.date !== v.orig) { const s = document.createElement("span"); s.className = "badge mv"; s.textContent = "verzet van " + fmtShort(v.orig); c1.appendChild(s); }
   if (isLate) { const s = document.createElement("span"); s.className = "badge"; s.style.background = "#fff"; s.textContent = fmtShort(v.date); c1.appendChild(s); }
+  if (v.k.nr) { const s = document.createElement("span"); s.className = "small muted"; s.textContent = "  #" + v.k.nr; c1.appendChild(s); }
+  if (v.k.instructie) { const s = document.createElement("div"); s.className = "instr"; s.textContent = "⚠ " + v.k.instructie; c1.appendChild(s); }
   if (v.k.notitie) { const s = document.createElement("div"); s.className = "small"; s.style.color = "var(--warn)"; s.style.fontWeight = "700"; s.textContent = "! " + v.k.notitie; c1.appendChild(s); }
   c1.appendChild(takenLijst(v, !isLate));
   tr.appendChild(c1);
@@ -688,7 +696,9 @@ function renderRapport(list) {
     const taken = takenVoorBeurt(v);
     const bedrag = prijsBeurt(v); tot += bedrag;
     const tr = document.createElement("tr");
-    const c1 = td(); const b = document.createElement("b"); b.textContent = v.k.naam; c1.appendChild(b); tr.appendChild(c1);
+    const c1 = td(); const b = document.createElement("b"); b.textContent = v.k.naam; c1.appendChild(b);
+    if (v.k.nr) { const s = document.createElement("div"); s.className = "small muted"; s.textContent = "Klantnr. " + v.k.nr; c1.appendChild(s); }
+    tr.appendChild(c1);
     tr.appendChild(td(v.k.adres + ", " + v.k.postcode + " " + v.k.gemeente));
     tr.appendChild(td(ploegNaam(v.pl)));
     const c4 = td(); const ul = document.createElement("ul"); ul.className = "taken";
@@ -696,7 +706,7 @@ function renderRapport(list) {
     c4.appendChild(ul); tr.appendChild(c4);
     const c5 = td(eur(bedrag)); c5.style.textAlign = "right"; c5.style.fontWeight = "700"; tr.appendChild(c5);
     body.appendChild(tr);
-    rapportRijen.push([isoOf(curDay), v.k.naam, v.k.adres, v.k.postcode, v.k.gemeente, ploegNaam(v.pl), taken.map((t) => t.o + (t.a ? " (op afroep)" : "")).join(" + "), bedrag.toFixed(2).replace(".", ",")]);
+    rapportRijen.push([isoOf(curDay), v.k.nr || "", v.k.naam, v.k.adres, v.k.postcode, v.k.gemeente, ploegNaam(v.pl), taken.map((t) => t.o + (t.a ? " (op afroep)" : "")).join(" + "), bedrag.toFixed(2).replace(".", ",")]);
   });
   $("r-sum").textContent = done.length + " klanten · " + eur(tot) + " excl. btw";
   $("r-empty").hidden = done.length > 0;
@@ -705,7 +715,7 @@ function renderRapport(list) {
 }
 $("r-csv").addEventListener("click", () => {
   const esc = (x) => '"' + String(x).replace(/"/g, '""') + '"';
-  const rows = [["Datum", "Klant", "Adres", "Postcode", "Gemeente", "Ploeg", "Uitgevoerd", "Bedrag excl. btw"]].concat(rapportRijen);
+  const rows = [["Datum", "Klantnummer", "Klant", "Adres", "Postcode", "Gemeente", "Ploeg", "Uitgevoerd", "Bedrag excl. btw"]].concat(rapportRijen);
   const csv = "﻿" + rows.map((r) => r.map(esc).join(";")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -731,7 +741,7 @@ function filtered() {
   const q = $("k-search").value.trim().toLowerCase();
   const arr = klanten.slice().sort((a, b) => a.naam.localeCompare(b.naam));
   if (!q) return arr;
-  return arr.filter((k) => (k.naam + " " + k.gemeente + " " + k.adres + " " + k.postcode).toLowerCase().includes(q));
+  return arr.filter((k) => ((k.nr || "") + " " + k.naam + " " + k.gemeente + " " + k.adres + " " + k.postcode).toLowerCase().includes(q));
 }
 function schemaText(k) {
   if (k.schema === "w2") return SCHEMA_LABEL.w2 + " (" + DAG_LABEL[wd(dn(k.anker))] + ")";
@@ -746,6 +756,9 @@ function renderKlanten() {
   arr.slice(page * PER, page * PER + PER).forEach((k) => {
     const tr = document.createElement("tr");
     const cn = td(); const nb = document.createElement("b"); nb.textContent = k.naam; cn.appendChild(nb);
+    if (k.nr) { const s = document.createElement("div"); s.className = "small muted"; s.textContent = "Klantnr. " + k.nr; cn.appendChild(s); }
+    if (k.eind) { const s = document.createElement("div"); s.className = "small"; s.style.color = "var(--err)"; s.style.fontWeight = "700"; s.textContent = (dn(k.eind) < TODAY ? "Gestopt op " : "Stopt op ") + fmtShort(dn(k.eind)); cn.appendChild(s); }
+    if (k.instructie) { const s = document.createElement("div"); s.className = "instr"; s.textContent = "⚠ " + k.instructie; cn.appendChild(s); }
     if (k.notitie) { const s = document.createElement("div"); s.className = "small"; s.style.color = "var(--warn)"; s.textContent = "! " + k.notitie; cn.appendChild(s); }
     tr.appendChild(cn);
     const ca = td(k.adres); const gm = document.createElement("div"); gm.className = "small muted"; gm.textContent = k.postcode + " " + k.gemeente; ca.appendChild(gm);
@@ -830,7 +843,7 @@ function openForm(k) {
   editing = k;
   const d = k || { naam: "", adres: "", postcode: "", gemeente: "", gsm: "", email: "", schema: "m1", anker: isoOf(TODAY), notitie: "", taken: [] };
   $("k-form-title").textContent = k ? "Klant bewerken" : "Nieuwe klant";
-  ["naam", "adres", "postcode", "gemeente", "gsm", "email", "notitie"].forEach((f) => { $("f-" + f).value = d[f] || ""; });
+  ["nr", "naam", "adres", "postcode", "gemeente", "gsm", "email", "notitie", "instructie", "eind"].forEach((f) => { $("f-" + f).value = d[f] || ""; });
   $("f-schema").value = d.schema;
   let ank = d.anker || isoOf(TODAY);
   if (k && k.schema !== "w2" && k.start) { const sp = k.start.split("-").map(Number); ank = isoOf(nthWeekday(sp[0], sp[1] - 1, k.week, k.dag)); }
@@ -851,6 +864,8 @@ $("f-save").addEventListener("click", () => {
   const g = (f) => $("f-" + f).value.trim();
   const err = (t) => { $("f-msg").textContent = t; $("f-msg").hidden = false; };
   if (!g("naam")) return err("Vul een naam in.");
+  if (g("nr") && klanten.some((x) => x !== editing && String(x.nr || "") === g("nr"))) return err("Klantnummer " + g("nr") + " bestaat al bij een andere klant.");
+  if (g("eind") && g("eind") < g("anker")) return err("De einddatum ligt voor de eerste beurt.");
   if (!g("anker")) return err("Kies de datum van de eerste beurt.");
   if (wd(dn(g("anker"))) >= 6) return err("De eerste beurt valt in het weekend. Kies een werkdag.");
   const taken = formTaken.filter((t) => t.o.trim()).map((t) => ({ id: t.id, o: t.o.trim(), p: parseFloat(t.p) || 0, a: !!t.a }));
@@ -858,6 +873,7 @@ $("f-save").addEventListener("click", () => {
   const r = ritme(g("anker"));
   const k = editing || { id: "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
   Object.assign(k, {
+    nr: g("nr"), eind: g("eind"), instructie: g("instructie"),
     naam: g("naam"), adres: g("adres"), postcode: g("postcode"), gemeente: g("gemeente"), gsm: g("gsm"), email: g("email"),
     schema: $("f-schema").value, week: r.week, dag: r.dag, start: r.start, anker: g("anker"), notitie: g("notitie"), taken
   });
@@ -936,7 +952,9 @@ function makeTest(n) {
     if (N) anker = nthWeekday(Math.floor(sIdx / 12), sIdx % 12, week, dag);
     const vn = pick(VOORNAMEN), an = pick(ACHTERNAMEN);
     out.push({
-      id: "t" + i, naam: (soort === "bedrijf" ? "Bedrijf " + an : an + " " + vn), adres: pick(STRATEN) + " " + (1 + Math.floor(r() * 180)),
+      id: "t" + i, nr: String(1001 + i), eind: r() < 0.02 ? isoOf(TODAY + 30 + Math.floor(r() * 90)) : "",
+      instructie: r() < 0.04 ? pick(["Ladder niet tegen de dakgoot zetten", "Werken met hoogtewerker: zone afbakenen", "Alleen na 17u (winkel open)"]) : "",
+      naam: (soort === "bedrijf" ? "Bedrijf " + an : an + " " + vn), adres: pick(STRATEN) + " " + (1 + Math.floor(r() * 180)),
       postcode: g[1], gemeente: g[0], gsm: "", email: "", schema, week, dag, start, anker: isoOf(anker),
       notitie: r() < 0.08 ? pick(["Sleutel bij buren", "Hond in tuin", "Achterkant via poort", "Bellen bij aankomst"]) : "",
       taken: testTaken(r, soort)
