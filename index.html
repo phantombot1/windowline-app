@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Windowline</title>
+<meta name="theme-color" content="#0E2A47">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Windowline">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #1769D3;
+    --navy: #0E2A47;
+    --ground: #F2F5F9;
+    --text: #13202E;
+    --muted: #5A6B7D;
+    --line: #C8D3DF;
+    --soft: #E8F1FC;
+    --ok: #1E6B43;
+    --okbg: #E5F4EC;
+    --err: #A1261B;
+    --errbg: #FCE9E7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background: var(--ground); color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shell { max-width: 520px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; background: var(--ground); }
+  [hidden] { display: none !important; }
+
+  header {
+    position: sticky; top: 0; z-index: 5;
+    height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border-bottom: 1px solid #E3E9F0;
+  }
+  .brand { display: flex; align-items: center; gap: 6px; }
+  .wordmark { font-size: 19px; font-weight: 800; color: var(--navy); letter-spacing: -0.3px; padding-left: 6px; }
+  .iconbtn {
+    width: 44px; height: 44px; border: none; background: none; color: var(--navy);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; border-radius: 22px;
+  }
+  .callbtn { background: var(--soft); color: var(--accent); text-decoration: none; }
+
+  main { flex: 1; padding: 16px 20px 110px; display: flex; flex-direction: column; gap: 14px; }
+  section { display: flex; flex-direction: column; gap: 14px; }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.3px; color: var(--navy); }
+  p { margin: 0; }
+  .lead { font-size: 15px; line-height: 1.5; color: var(--muted); }
+  .card { background: #fff; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 2px rgba(14,42,71,0.06); }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+  .big { font-size: 22px; font-weight: 800; color: var(--navy); }
+  .small { font-size: 14px; color: var(--muted); line-height: 1.45; }
+
+  .btn {
+    height: 52px; width: 100%; border: none; border-radius: 14px; background: var(--accent); color: #fff;
+    font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  .btn.secondary { background: #fff; color: var(--navy); border: 1.5px solid var(--line); }
+  .btn.light { background: #fff; color: var(--navy); }
+  .btn.ghost { background: none; color: #fff; border: 1.5px solid #4A6A8C; }
+  .row { display: flex; gap: 10px; }
+  .row .btn { flex: 1; }
+  .link { border: none; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 10px; }
+
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+  input[type=text], input[type=tel], textarea {
+    height: 50px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 14px;
+    font: inherit; font-size: 16px; font-weight: 500; color: var(--text); background: #fff; width: 100%;
+  }
+  textarea { height: auto; padding: 12px 14px; resize: none; font-weight: 400; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .status { display: flex; align-items: center; gap: 10px; border-radius: 14px; padding: 12px 14px; font-size: 15px; font-weight: 700; }
+  .status.ok { background: var(--okbg); color: var(--ok); }
+  .status.err { background: var(--errbg); color: var(--err); font-size: 14px; font-weight: 600; }
+
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tile {
+    background: #fff; border: none; border-radius: 16px; padding: 16px; display: flex; flex-direction: column;
+    align-items: flex-start; gap: 8px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+    box-shadow: 0 1px 2px rgba(14,42,71,0.06);
+  }
+  .tile b { font-size: 15px; }
+  .tile span.sub { font-size: 13px; color: var(--muted); }
+  .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--soft); color: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .promo { background: var(--navy); color: #fff; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .promo b { font-size: 20px; line-height: 1.25; }
+  .promo span { font-size: 14px; line-height: 1.5; color: #C9D6E5; }
+
+  .svc {
+    width: 100%; background: #fff; border: none; border-radius: 16px; padding: 14px 14px 14px 16px;
+    display: flex; align-items: center; gap: 14px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+    box-shadow: 0 1px 2px rgba(14,42,71,0.06);
+  }
+  .svc .ico { width: 48px; height: 48px; border-radius: 14px; }
+  .svc .txt { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .svc .txt b { font-size: 16px; }
+  .svc .txt span { font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .badge { align-self: flex-start; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--ok); background: var(--okbg); border-radius: 999px; padding: 3px 10px; }
+
+  .hero { height: 140px; border-radius: 20px; background: var(--navy); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .hero .ico { width: 60px; height: 60px; border-radius: 18px; background: var(--accent); color: #fff; }
+  .hero b { font-size: 22px; }
+  .step { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 1.4; }
+  .step i { font-style: normal; width: 28px; height: 28px; flex-shrink: 0; border-radius: 14px; background: var(--soft); color: var(--accent); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+
+  .photo {
+    height: 52px; border: 1.5px dashed var(--accent); border-radius: 14px; background: #fff; color: var(--accent);
+    display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 700; cursor: pointer; position: relative;
+  }
+  .photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  .cal { background: #fff; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(14,42,71,0.06); }
+  .calhead { display: flex; align-items: center; justify-content: space-between; }
+  .calhead b { font-size: 16px; font-weight: 800; color: var(--navy); text-transform: capitalize; }
+  .grid7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .wd { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .day { height: 40px; border: none; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; padding: 0; background: transparent; color: var(--text); }
+  .day.in { background: #DCE9FA; color: var(--navy); }
+  .day.end { background: var(--accent); color: #fff; }
+  .day:disabled { color: #B5C0CC; cursor: default; }
+
+  .check { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 14px 16px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+  .check input { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { height: 44px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--line); background: #fff; color: var(--navy); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .login { flex: 1; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 32px 24px; gap: 24px; background: var(--navy); color: #fff; }
+  .login .logo { width: 56px; height: 56px; border-radius: 16px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; }
+  .login h1 { color: #fff; font-size: 34px; }
+  .login .lead { color: #C9D6E5; font-size: 16px; }
+  .login .card { color: var(--text); gap: 16px; padding: 24px; }
+
+  .done { align-items: center; text-align: center; padding-top: 40px; }
+  .done .circle { width: 72px; height: 72px; border-radius: 36px; background: var(--okbg); color: var(--ok); display: flex; align-items: center; justify-content: center; }
+
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
+    max-width: 520px; margin: 0 auto;
+    height: calc(76px + env(safe-area-inset-bottom)); padding: 0 8px env(safe-area-inset-bottom);
+    background: #fff; border-top: 1px solid #E3E9F0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  nav button { border: none; background: none; font: inherit; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: var(--muted); }
+  nav button.on { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- AANMELDEN -->
+  <div id="scr-login" class="login" hidden>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/></svg></div>
+      <h1>Windowline</h1>
+      <p class="lead">Je ramen, gevel, oprit en dak. Alles op één plek.</p>
+    </div>
+
+    <div class="card" id="login-klant">
+      <label class="field">Je naam<input type="text" id="in-naam" autocomplete="name" placeholder="bv. Jan Janssens"></label>
+      <label class="field">Klantnummer<input type="text" id="in-nr" inputmode="numeric" placeholder="bv. 10482"></label>
+      <label class="field">Postcode<input type="text" id="in-pc" inputmode="numeric" autocomplete="postal-code" placeholder="bv. 2630"></label>
+      <div id="login-err" class="status err" hidden></div>
+      <button class="btn" id="btn-login">Aanmelden</button>
+      <p class="small">Je klantnummer staat op je factuur. Je meldt je maar één keer aan.</p>
+    </div>
+
+    <div class="card" id="login-nieuw" hidden>
+      <label class="field">Je naam<input type="text" id="nw-naam" autocomplete="name"></label>
+      <label class="field">Gsm-nummer<input type="tel" id="nw-gsm" autocomplete="tel"></label>
+      <label class="field">Straat en huisnummer<input type="text" id="nw-adres" autocomplete="street-address"></label>
+      <label class="field">Postcode en gemeente<input type="text" id="nw-gemeente"></label>
+      <div id="nieuw-err" class="status err" hidden></div>
+      <button class="btn" id="btn-nieuw">Verder</button>
+    </div>
+
+    <button class="btn ghost" id="btn-toggle-nieuw">Nieuwe klant? Klik hier</button>
+  </div>
+
+  <!-- APP -->
+  <header id="top" hidden>
+    <div class="brand">
+      <button class="iconbtn" id="btn-back" aria-label="Terug" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="wordmark">Windowline</span>
+    </div>
+    <a class="iconbtn callbtn" id="btn-call" aria-label="Bel Windowline"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a>
+  </header>
+
+  <main id="main" hidden>
+
+    <section id="scr-home">
+      <h1 id="greet">Dag</h1>
+
+      <div class="card" id="visit-card">
+        <span class="eyebrow">Volgend bezoek</span>
+        <span class="big" id="visit-date"></span>
+        <span class="small" id="visit-sub"></span>
+        <div class="row" id="visit-btns" style="margin-top:12px">
+          <button class="btn" id="btn-confirm">Bevestigen</button>
+          <button class="btn secondary" id="btn-nofit">Past niet</button>
+        </div>
+        <div class="status ok" id="visit-ok" style="margin-top:12px" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.5"><path d="M5 12l5 5 9-10"/></svg>
+          <span>Bevestigd. Tot dan!</span>
+        </div>
+        <div class="status err" id="visit-err" style="margin-top:12px" hidden></div>
+      </div>
+
+      <div class="card" id="welcome-card" hidden>
+        <span class="eyebrow">Welkom bij Windowline</span>
+        <span class="big">Wat mogen we voor je doen?</span>
+        <span class="small">Kies een dienst, stuur een foto en je krijgt een prijs op maat.</span>
+        <button class="btn" data-go="diensten" style="margin-top:12px">Bekijk onze diensten</button>
+      </div>
+
+      <div class="tiles">
+        <button class="tile" data-go="afwezig"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><b>Ik ben afwezig</b><span class="sub">Vakantie doorgeven</span></button>
+        <button class="tile" data-go="vraag"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><b>Vraag stellen</b><span class="sub">Stuur een bericht</span></button>
+        <button class="tile" data-go="diensten"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><b>Foto sturen</b><span class="sub">Prijs op maat</span></button>
+        <button class="tile" data-go="diensten"><span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><b>Onze diensten</b><span class="sub">Gevel, oprit, dak</span></button>
+      </div>
+
+      <div class="promo">
+        <b>Je oprit weer als nieuw?</b>
+        <span>Stuur een foto. Dan combineren we het met je volgende glaswasbeurt.</span>
+        <button class="btn light" id="btn-promo" style="margin-top:6px;height:48px">Bekijk opritreiniging</button>
+      </div>
+
+      <button class="link" id="btn-logout">Afmelden</button>
+    </section>
+
+    <section id="scr-diensten" hidden>
+      <h1>Onze diensten</h1>
+      <p class="lead">Tik op een dienst. Stuur een foto en je krijgt een prijs op maat.</p>
+      <div id="svc-list" style="display:flex;flex-direction:column;gap:12px"></div>
+    </section>
+
+    <section id="scr-dienst" hidden>
+      <div class="hero"><span class="ico" id="d-ico"></span><b id="d-title"></b></div>
+      <p id="d-long" style="font-size:15px;line-height:1.55"></p>
+      <div class="card" style="padding:16px;gap:12px">
+        <b style="font-size:15px;color:var(--navy)">Zo werkt het</b>
+        <div class="step"><i>1</i><span>Stuur een foto of een korte uitleg</span></div>
+        <div class="step"><i>2</i><span>Je krijgt een prijs op maat</span></div>
+        <div class="step"><i>3</i><span>Wij plannen het in, als het kan samen met je glaswasbeurt</span></div>
+      </div>
+      <label class="field">Opmerking (mag leeg)<textarea id="d-note" rows="3" placeholder="bv. ongeveer 40 m² oprit"></textarea></label>
+      <div class="status ok" id="d-photo-ok" hidden></div>
+      <label class="photo" id="d-photo-btn">
+        <input type="file" id="d-photo" accept="image/*">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span id="d-photo-label">Foto toevoegen</span>
+      </label>
+      <p class="small" id="d-photo-off" hidden>Foto's sturen kan binnenkort. Zet voorlopig een korte uitleg bij je opmerking.</p>
+      <div class="status err" id="d-err" hidden></div>
+      <button class="btn" id="btn-interest">Ik heb interesse</button>
+    </section>
+
+    <section id="scr-afwezig" hidden>
+      <h1>Ik ben afwezig</h1>
+      <p class="lead">Tik op je eerste en je laatste dag. Dan plannen we je bezoek anders.</p>
+      <div class="cal">
+        <div class="calhead">
+          <button class="iconbtn" id="cal-prev" aria-label="Vorige maand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <b id="cal-title"></b>
+          <button class="iconbtn" id="cal-next" aria-label="Volgende maand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="grid7" id="cal-grid"></div>
+      </div>
+      <p id="range-text" style="font-size:15px;font-weight:700;color:var(--navy)"></p>
+      <label class="check"><input type="checkbox" id="a-outside" checked><span>De buitenramen mogen jullie toch doen</span></label>
+      <label class="field">Opmerking (mag leeg)<textarea id="a-note" rows="2"></textarea></label>
+      <div class="status err" id="a-err" hidden></div>
+      <button class="btn" id="btn-absence">Doorgeven</button>
+    </section>
+
+    <section id="scr-vraag" hidden>
+      <h1>Stel je vraag</h1>
+      <p class="lead">Kies een onderwerp en typ je vraag.</p>
+      <div class="chips" id="chips"></div>
+      <label class="field">Je vraag<textarea id="q-msg" rows="6" placeholder="Typ hier je vraag…"></textarea></label>
+      <div class="status err" id="q-err" hidden></div>
+      <button class="btn" id="btn-question">Versturen</button>
+      <p class="small" style="text-align:center">Liever bellen? <a id="q-tel" style="color:var(--accent);font-weight:700"></a></p>
+    </section>
+
+    <section id="scr-klaar" class="done" hidden>
+      <span class="circle"><svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.5"><path d="M5 12l5 5 9-10"/></svg></span>
+      <h1>Gelukt</h1>
+      <p class="lead" id="done-text" style="font-size:16px"></p>
+      <button class="btn" data-go="home" style="margin-top:10px">Terug naar home</button>
+    </section>
+
+  </main>
+
+  <nav id="tabs" hidden>
+    <button data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg>Home</button>
+    <button data-tab="diensten"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Diensten</button>
+    <button data-tab="afwezig"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Afwezig</button>
+    <button data-tab="vraag"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Vraag</button>
+  </nav>
+</div>
+
+<script>
+// ============================================================
+// INSTELLINGEN — alleen hier iets aanpassen
+// ============================================================
+const INSTELLINGEN = {
+  // Plak hier de link van je Formspree-formulier (ziet eruit als https://formspree.io/f/abcdwxyz)
+  FORMSPREE_URL: "https://formspree.io/f/PLAK_HIER_JE_ID",
+
+  // Foto's meesturen? Alleen op true zetten met een betaald Formspree-abonnement.
+  FOTO_UPLOAD_AAN: false,
+
+  // Testgegevens voor het volgende bezoek (later komt dit uit Plan en Was)
+  TEST_VOLGEND_BEZOEK: "Woensdag 9 december",
+  TEST_SCHEMA: "Glaswas binnen en buiten · elke 2 maanden",
+
+  // Contact
+  TELEFOON_TOON: "0486 04 83 73",
+  TELEFOON_LINK: "+32486048373",
+
+  // Hoofdkleur van de app
+  ACCENTKLEUR: "#1769D3"
+};
+// ============================================================
+
+const SERVICES = [
+  { id: "glaswas", t: "Glaswas", d: "Ramen binnen en buiten, met kaders.", long: "Streepvrije ramen, binnen en buiten. Wil je een extra beurt of ook de binnenkant erbij? Laat het ons weten.",
+    icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M4 12h16"/>' },
+  { id: "schoonmaak", t: "Schoonmaak", d: "Woning of kantoor, eenmalig of vast.", long: "Een grondige schoonmaak van je woning of kantoor. Eenmalig, bijvoorbeeld na een verbouwing, of op vaste basis.",
+    icon: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>' },
+  { id: "gevel", t: "Gevelreiniging", d: "Groene aanslag en vuil weg van je gevel.", long: "Je gevel weer fris: we verwijderen groene aanslag, vuil en vlekken. Stuur een foto, dan weten we meteen wat er nodig is.",
+    icon: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>' },
+  { id: "oprit", t: "Opritreiniging", d: "Oprit, terras en paden weer als nieuw.", long: "Mos, onkruid en vuil weg uit je oprit, terras of tuinpaden. Ideaal om te combineren met je volgende glaswasbeurt.",
+    icon: '<path d="M7 21L10 3M17 21L14 3M12 6v2M12 12v2M12 18v2"/>' },
+  { id: "dak", t: "Dakreiniging", d: "Mos en aanslag weg van je dak.", long: "We maken je dak vrij van mos en aanslag. Stuur een foto van je dak, dan bekijken we wat er nodig is.",
+    icon: '<path d="M3 11l9-7 9 7M5 9.5V20h14V9.5"/>' }
+];
+const TOPICS = ["Planning", "Factuur", "Prijs", "Iets anders"];
+
+// ---------- opslag op de gsm ----------
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("wl_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("wl_" + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem("wl_" + k); } catch (e) {} }
+};
+
+const $ = (id) => document.getElementById(id);
+let profile = store.get("profile", null);
+let current = "home";
+let svc = SERVICES[3];
+let topic = TOPICS[0];
+let range = { from: null, to: null };
+let calMonth = new Date(); calMonth.setDate(1);
+
+document.documentElement.style.setProperty("--accent", INSTELLINGEN.ACCENTKLEUR);
+$("btn-call").href = "tel:" + INSTELLINGEN.TELEFOON_LINK;
+$("q-tel").href = "tel:" + INSTELLINGEN.TELEFOON_LINK;
+$("q-tel").textContent = INSTELLINGEN.TELEFOON_TOON;
+
+// ---------- versturen naar Formspree ----------
+async function send(type, fields, file) {
+  if (INSTELLINGEN.FORMSPREE_URL.includes("PLAK_HIER")) {
+    throw new Error("De Formspree-link is nog niet ingevuld in INSTELLINGEN.");
+  }
+  const fd = new FormData();
+  const naam = profile ? profile.naam : "onbekend";
+  fd.append("_subject", "Windowline app: " + type + " – " + naam);
+  fd.append("Soort melding", type);
+  fd.append("Klanttype", profile && profile.type === "nieuw" ? "Nieuwe klant" : "Bestaande klant");
+  fd.append("Naam", naam);
+  if (profile && profile.nr) fd.append("Klantnummer", profile.nr);
+  if (profile && profile.postcode) fd.append("Postcode", profile.postcode);
+  if (profile && profile.gsm) fd.append("Gsm", profile.gsm);
+  if (profile && profile.adres) fd.append("Adres", profile.adres + ", " + (profile.gemeente || ""));
+  Object.keys(fields).forEach((k) => fd.append(k, fields[k]));
+  if (file && INSTELLINGEN.FOTO_UPLOAD_AAN) fd.append("Foto", file);
+  const res = await fetch(INSTELLINGEN.FORMSPREE_URL, { method: "POST", body: fd, headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error("Versturen lukte niet. Probeer het straks opnieuw of bel ons.");
+}
+
+function showErr(id, msg) { const el = $(id); el.textContent = msg; el.hidden = !msg; }
+
+async function submit(btn, errId, type, fields, file, doneText) {
+  showErr(errId, "");
+  btn.disabled = true; const label = btn.textContent; btn.textContent = "Even geduld…";
+  try {
+    await send(type, fields, file);
+    $("done-text").textContent = doneText;
+    go("klaar");
+    return true;
+  } catch (e) {
+    showErr(errId, e.message);
+    return false;
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+// ---------- navigatie ----------
+function go(screen) {
+  current = screen;
+  ["home", "diensten", "dienst", "afwezig", "vraag", "klaar"].forEach((s) => { $("scr-" + s).hidden = s !== screen; });
+  $("btn-back").hidden = !(screen === "dienst" || screen === "klaar");
+  document.querySelectorAll("nav button").forEach((b) => {
+    const t = b.dataset.tab;
+    b.classList.toggle("on", t === screen || (t === "diensten" && screen === "dienst"));
+  });
+  if (screen === "afwezig") renderCal();
+  window.scrollTo(0, 0);
+}
+
+function startApp() {
+  $("scr-login").hidden = true;
+  $("top").hidden = false; $("main").hidden = false; $("tabs").hidden = false;
+  const first = (profile.naam || "").split(" ")[0];
+  $("greet").textContent = first ? "Dag " + first : "Dag";
+  const isNew = profile.type === "nieuw";
+  $("visit-card").hidden = isNew;
+  $("welcome-card").hidden = !isNew;
+  $("visit-date").textContent = INSTELLINGEN.TEST_VOLGEND_BEZOEK;
+  $("visit-sub").textContent = INSTELLINGEN.TEST_SCHEMA;
+  const confirmed = store.get("confirmed", "") === INSTELLINGEN.TEST_VOLGEND_BEZOEK;
+  $("visit-btns").hidden = confirmed; $("visit-ok").hidden = !confirmed;
+  renderServices();
+  go("home");
+}
+
+function startLogin() {
+  $("scr-login").hidden = false;
+  $("top").hidden = true; $("main").hidden = true; $("tabs").hidden = true;
+}
+
+// ---------- aanmelden ----------
+$("btn-toggle-nieuw").addEventListener("click", () => {
+  const toNew = $("login-nieuw").hidden;
+  $("login-nieuw").hidden = !toNew; $("login-klant").hidden = toNew;
+  $("btn-toggle-nieuw").textContent = toNew ? "Al klant? Meld je aan" : "Nieuwe klant? Klik hier";
+});
+$("btn-login").addEventListener("click", () => {
+  const naam = $("in-naam").value.trim(), nr = $("in-nr").value.trim(), pc = $("in-pc").value.trim();
+  if (!naam || !nr || !pc) { showErr("login-err", "Vul je naam, klantnummer en postcode in."); return; }
+  showErr("login-err", "");
+  profile = { type: "klant", naam, nr, postcode: pc };
+  store.set("profile", profile); startApp();
+});
+$("btn-nieuw").addEventListener("click", () => {
+  const naam = $("nw-naam").value.trim(), gsm = $("nw-gsm").value.trim(), adres = $("nw-adres").value.trim(), gem = $("nw-gemeente").value.trim();
+  if (!naam || !gsm || !adres || !gem) { showErr("nieuw-err", "Vul alle velden in, dan kunnen we je bereiken."); return; }
+  showErr("nieuw-err", "");
+  profile = { type: "nieuw", naam, gsm, adres, gemeente: gem };
+  store.set("profile", profile); startApp();
+});
+$("btn-logout").addEventListener("click", () => { store.del("profile"); store.del("confirmed"); profile = null; startLogin(); });
+
+// ---------- home ----------
+document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+$("btn-back").addEventListener("click", () => go(current === "dienst" ? "diensten" : "home"));
+$("btn-nofit").addEventListener("click", () => go("afwezig"));
+$("btn-promo").addEventListener("click", () => openService("oprit"));
+$("btn-confirm").addEventListener("click", async () => {
+  const btn = $("btn-confirm"); showErr("visit-err", "");
+  btn.disabled = true; btn.textContent = "Even geduld…";
+  try {
+    await send("Bezoek bevestigd", { "Bezoek": INSTELLINGEN.TEST_VOLGEND_BEZOEK });
+    store.set("confirmed", INSTELLINGEN.TEST_VOLGEND_BEZOEK);
+    $("visit-btns").hidden = true; $("visit-ok").hidden = false;
+  } catch (e) { showErr("visit-err", e.message); }
+  btn.disabled = false; btn.textContent = "Bevestigen";
+});
+
+// ---------- diensten ----------
+function svgIcon(inner, size) { return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true">' + inner + "</svg>"; }
+
+function renderServices() {
+  const ints = store.get("interests", {});
+  const list = $("svc-list"); list.innerHTML = "";
+  SERVICES.forEach((s) => {
+    const b = document.createElement("button");
+    b.className = "svc";
+    b.innerHTML = '<span class="ico">' + svgIcon(s.icon, 24) + '</span><span class="txt"><b></b><span></span>' +
+      (ints[s.id] ? '<span class="badge">Interesse doorgegeven</span>' : "") + "</span>" +
+      '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="color:#8496A9;flex-shrink:0"><path d="M9 5l7 7-7 7"/></svg>';
+    b.querySelector(".txt b").textContent = s.t;
+    b.querySelector(".txt span").textContent = s.d;
+    b.addEventListener("click", () => openService(s.id));
+    list.appendChild(b);
+  });
+}
+
+function openService(id) {
+  svc = SERVICES.find((s) => s.id === id) || SERVICES[0];
+  $("d-ico").innerHTML = svgIcon(svc.icon, 30);
+  $("d-title").textContent = svc.t;
+  $("d-long").textContent = svc.long;
+  $("d-note").value = "";
+  $("d-photo").value = "";
+  $("d-photo-ok").hidden = true;
+  $("d-photo-label").textContent = "Foto toevoegen";
+  $("d-photo-btn").hidden = !INSTELLINGEN.FOTO_UPLOAD_AAN;
+  $("d-photo-off").hidden = INSTELLINGEN.FOTO_UPLOAD_AAN;
+  showErr("d-err", "");
+  go("dienst");
+}
+
+$("d-photo").addEventListener("change", () => {
+  const f = $("d-photo").files[0];
+  if (!f) return;
+  $("d-photo-ok").textContent = "Foto toegevoegd: " + f.name;
+  $("d-photo-ok").hidden = false;
+  $("d-photo-label").textContent = "Andere foto kiezen";
+});
+
+$("btn-interest").addEventListener("click", async () => {
+  const f = $("d-photo").files[0];
+  const ok = await submit($("btn-interest"), "d-err", "Interesse " + svc.t.toLowerCase(),
+    { "Dienst": svc.t, "Opmerking": $("d-note").value.trim() || "-" }, f,
+    "We hebben je interesse in " + svc.t.toLowerCase() + " ontvangen. Je krijgt snel een prijs op maat.");
+  if (ok) { const ints = store.get("interests", {}); ints[svc.id] = true; store.set("interests", ints); renderServices(); }
+});
+
+// ---------- afwezig ----------
+const fmt = (d) => d.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
+const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString();
+
+function renderCal() {
+  const grid = $("cal-grid"); grid.innerHTML = "";
+  ["M", "D", "W", "D", "V", "Z", "Z"].forEach((w) => { const s = document.createElement("span"); s.className = "wd"; s.textContent = w; grid.appendChild(s); });
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  $("cal-title").textContent = calMonth.toLocaleDateString("nl-BE", { month: "long", year: "numeric" });
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  for (let i = 0; i < offset; i++) grid.appendChild(document.createElement("span"));
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = new Date(y, m + 1, 0).getDate();
+  for (let n = 1; n <= days; n++) {
+    const d = new Date(y, m, n);
+    const b = document.createElement("button");
+    b.className = "day"; b.textContent = n;
+    b.setAttribute("aria-label", fmt(d));
+    if (d < today) b.disabled = true;
+    if (sameDay(d, range.from) || sameDay(d, range.to)) b.classList.add("end");
+    else if (range.from && range.to && d > range.from && d < range.to) b.classList.add("in");
+    b.addEventListener("click", () => {
+      if (!range.from || range.to) range = { from: d, to: null };
+      else if (d < range.from) range.from = d;
+      else range.to = d;
+      renderCal();
+    });
+    grid.appendChild(b);
+  }
+  let txt = "Tik op je eerste dag van afwezigheid.";
+  if (range.from && !range.to) txt = "Afwezig vanaf " + fmt(range.from) + ". Tik nu op je laatste dag.";
+  if (range.from && range.to) txt = "Afwezig van " + fmt(range.from) + " tot en met " + fmt(range.to) + ".";
+  $("range-text").textContent = txt;
+}
+$("cal-prev").addEventListener("click", () => {
+  const now = new Date(); now.setDate(1); now.setHours(0, 0, 0, 0);
+  const prev = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1);
+  if (prev >= now) { calMonth = prev; renderCal(); }
+});
+$("cal-next").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCal(); });
+
+$("btn-absence").addEventListener("click", async () => {
+  if (!range.from) { showErr("a-err", "Tik eerst in de kalender op je eerste dag."); return; }
+  const to = range.to || range.from;
+  const ok = await submit($("btn-absence"), "a-err", "Afwezigheid", {
+    "Afwezig van": fmt(range.from),
+    "Afwezig tot en met": fmt(to),
+    "Buitenramen mogen toch": $("a-outside").checked ? "Ja" : "Nee",
+    "Opmerking": $("a-note").value.trim() || "-"
+  }, null, "Je afwezigheid is doorgegeven. We passen je bezoek aan.");
+  if (ok) { range = { from: null, to: null }; $("a-note").value = ""; }
+});
+
+// ---------- vraag ----------
+function renderChips() {
+  const c = $("chips"); c.innerHTML = "";
+  TOPICS.forEach((t) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (t === topic ? " on" : "");
+    b.textContent = t;
+    b.addEventListener("click", () => { topic = t; renderChips(); });
+    c.appendChild(b);
+  });
+}
+renderChips();
+$("btn-question").addEventListener("click", async () => {
+  const msg = $("q-msg").value.trim();
+  if (!msg) { showErr("q-err", "Typ eerst je vraag."); return; }
+  const ok = await submit($("btn-question"), "q-err", "Vraag (" + topic + ")", { "Onderwerp": topic, "Vraag": msg }, null,
+    "Je vraag is verstuurd. We antwoorden je zo snel mogelijk.");
+  if (ok) $("q-msg").value = "";
+});
+
+// ---------- start ----------
+if (profile) startApp(); else startLogin();
+</script>
+</body>
+</html>
