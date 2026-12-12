@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windowline planning (test)</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #1769D3; --navy: #0E2A47; --ground: #F2F5F9; --text: #13202E; --muted: #5A6B7D;
+    --line: #D5DEE8; --soft: #E8F1FC; --ok: #1E6B43; --okbg: #E5F4EC; --warn: #8A4B00; --warnbg: #FFF1DC;
+    --err: #A1261B; --errbg: #FCE9E7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--ground); color: var(--text); font-size: 14px; }
+  [hidden] { display: none !important; }
+  header { background: #fff; border-bottom: 1px solid #E3E9F0; position: sticky; top: 0; z-index: 5; }
+  .bar { max-width: 1280px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .bar img { height: 28px; }
+  .tag { font-size: 12px; font-weight: 700; color: var(--warn); background: var(--warnbg); border-radius: 999px; padding: 4px 10px; }
+  nav.tabs { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+  nav.tabs button { border: none; background: none; font: inherit; font-weight: 700; color: var(--muted); padding: 10px 14px; border-radius: 10px; cursor: pointer; }
+  nav.tabs button.on { background: var(--soft); color: var(--accent); }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px; }
+  h1 { margin: 0; font-size: 22px; color: var(--navy); }
+  h2 { margin: 0; font-size: 17px; color: var(--navy); }
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .spacer { flex: 1; }
+  .btn { height: 40px; padding: 0 16px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn.sec { background: #fff; color: var(--navy); border: 1.5px solid var(--line); }
+  .btn.small { height: 32px; padding: 0 10px; font-size: 13px; }
+  .btn.danger { background: var(--err); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 1px 2px rgba(14,42,71,.06); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  input, select, textarea { font: inherit; border: 1.5px solid var(--line); border-radius: 8px; padding: 7px 10px; background: #fff; color: var(--text); }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+
+  /* maand */
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .month { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .wdh { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; padding: 0 4px; }
+  .cell { background: #fff; border: 1.5px solid transparent; border-radius: 12px; padding: 10px; min-height: 104px; text-align: left; font: inherit; color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+  .cell:hover { border-color: var(--accent); }
+  .cell.out { background: transparent; box-shadow: none; cursor: default; }
+  .cell.today { border-color: var(--navy); }
+  .cell .d { font-weight: 800; font-size: 15px; color: var(--navy); display: flex; justify-content: space-between; }
+  .pl { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 3px 7px; }
+  .pl.ok { background: var(--okbg); color: var(--ok); }
+  .pl.lo { background: var(--warnbg); color: var(--warn); }
+  .pl.hi { background: var(--errbg); color: var(--err); }
+  .pl.none { background: var(--ground); color: var(--muted); }
+  .late { font-size: 11px; font-weight: 700; color: var(--err); }
+
+  /* dag */
+  .ploeg { margin-bottom: 18px; }
+  .ploeghead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 700; padding: 8px; border-bottom: 1.5px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid #EDF1F5; vertical-align: middle; }
+  tr.done td { background: #F6FBF8; }
+  tr.skip td { color: #9AA8B6; text-decoration: line-through; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+  .badge.mv { background: var(--soft); color: var(--accent); }
+  .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .acts input[type=date] { padding: 4px 6px; }
+  .chk { width: 20px; height: 20px; accent-color: var(--ok); }
+  .wrap { overflow-x: auto; }
+  .alert { background: var(--errbg); color: var(--err); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+  .alert summary { cursor: pointer; font-weight: 700; }
+
+  /* klanten */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .pager { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .msg { border-radius: 10px; padding: 10px 12px; font-weight: 600; }
+  .msg.ok { background: var(--okbg); color: var(--ok); }
+  .msg.err { background: var(--errbg); color: var(--err); }
+
+  @media print {
+    header, .noprint, .alert { display: none !important; }
+    body { background: #fff; font-size: 12px; }
+    main { padding: 0; }
+    .card { box-shadow: none; padding: 0; }
+    .ploeg { page-break-after: always; }
+    td, th { padding: 5px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <img id="logo" alt="Windowline">
+    <span class="tag">TESTVERSIE · gegevens blijven alleen in deze browser</span>
+    <nav class="tabs">
+      <button data-v="maand" class="on">Planning</button>
+      <button data-v="klanten">Klanten</button>
+      <button data-v="data">Gegevens</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- MAAND -->
+  <section id="v-maand">
+    <div class="toolbar">
+      <button class="btn sec" id="m-prev" aria-label="Vorige maand">‹</button>
+      <h1 id="m-title" style="min-width:200px;text-align:center;text-transform:capitalize"></h1>
+      <button class="btn sec" id="m-next" aria-label="Volgende maand">›</button>
+      <button class="btn sec" id="m-today">Vandaag</button>
+      <span class="spacer"></span>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--okbg);border:1px solid var(--ok)"></span>binnen dagnorm</span>
+        <span><span class="dot" style="background:var(--warnbg);border:1px solid var(--warn)"></span>te weinig</span>
+        <span><span class="dot" style="background:var(--errbg);border:1px solid var(--err)"></span>te veel</span>
+      </div>
+    </div>
+    <div id="m-empty" class="card" hidden>
+      <h2>Nog geen klanten</h2>
+      <p class="muted">Ga naar <b>Gegevens</b> en maak testklanten aan, of voeg zelf klanten toe bij <b>Klanten</b>.</p>
+    </div>
+    <div class="month" id="m-grid"></div>
+  </section>
+
+  <!-- DAG -->
+  <section id="v-dag" hidden>
+    <div class="toolbar noprint">
+      <button class="btn sec" id="d-back">← Maand</button>
+      <button class="btn sec" id="d-prev" aria-label="Vorige werkdag">‹</button>
+      <h1 id="d-title" style="text-transform:capitalize"></h1>
+      <button class="btn sec" id="d-next" aria-label="Volgende werkdag">›</button>
+      <span class="spacer"></span>
+      <button class="btn" id="d-print">Daglijst afdrukken</button>
+    </div>
+    <h1 id="d-printtitle" style="display:none"></h1>
+    <details class="alert" id="d-late" hidden>
+      <summary id="d-late-sum"></summary>
+      <div class="wrap" style="margin-top:10px"><table><tbody id="d-late-body"></tbody></table></div>
+    </details>
+    <div id="d-ploegen"></div>
+  </section>
+
+  <!-- KLANTEN -->
+  <section id="v-klanten" hidden>
+    <div class="toolbar">
+      <h1>Klanten</h1>
+      <span class="muted" id="k-count"></span>
+      <span class="spacer"></span>
+      <input type="search" id="k-search" placeholder="Zoek op naam, gemeente of adres" style="min-width:260px">
+      <button class="btn" id="k-new">+ Nieuwe klant</button>
+    </div>
+
+    <div class="card" id="k-form" hidden style="margin-bottom:16px">
+      <h2 id="k-form-title" style="margin-bottom:12px">Klant</h2>
+      <div class="grid2">
+        <label class="f">Naam<input id="f-naam"></label>
+        <label class="f">Adres<input id="f-adres"></label>
+        <label class="f">Postcode<input id="f-postcode"></label>
+        <label class="f">Gemeente<input id="f-gemeente"></label>
+        <label class="f">Gsm<input id="f-gsm"></label>
+        <label class="f">E-mail<input id="f-email"></label>
+        <label class="f">Prijs per beurt (€, excl. btw)<input id="f-prijs" type="number" min="0" step="0.5"></label>
+        <label class="f">Ploeg<select id="f-ploeg"></select></label>
+        <label class="f">Schema<select id="f-schema">
+          <option value="w2">Elke 2 weken</option>
+          <option value="m1">Elke maand</option>
+          <option value="m2">Elke 2 maanden</option>
+          <option value="m3">Elke 3 maanden</option>
+          <option value="m4">Elke 4 maanden</option>
+          <option value="m6">Elke 6 maanden</option>
+        </select></label>
+        <label class="f" data-m>Welke week van de maand<select id="f-week">
+          <option value="1">1e</option><option value="2">2e</option><option value="3">3e</option><option value="4">4e</option>
+        </select></label>
+        <label class="f" data-m>Welke dag<select id="f-dag">
+          <option value="1">maandag</option><option value="2">dinsdag</option><option value="3">woensdag</option><option value="4">donderdag</option><option value="5">vrijdag</option>
+        </select></label>
+        <label class="f" data-m>Eerste beurt in maand<input id="f-start" type="month"></label>
+        <label class="f" data-w>Eerste beurt op<input id="f-anker" type="date"></label>
+        <label class="f" style="grid-column:1/-1">Notitie<input id="f-notitie"></label>
+      </div>
+      <div id="f-msg" class="msg err" hidden style="margin-top:12px"></div>
+      <div class="toolbar" style="margin:14px 0 0">
+        <button class="btn" id="f-save">Opslaan</button>
+        <button class="btn sec" id="f-cancel">Annuleren</button>
+        <span class="spacer"></span>
+        <button class="btn danger" id="f-del">Verwijderen</button>
+      </div>
+    </div>
+
+    <div class="card wrap">
+      <table>
+        <thead><tr><th>Naam</th><th>Adres</th><th>Gemeente</th><th>Schema</th><th>Ploeg</th><th>Prijs</th><th>Volgende beurt</th><th></th></tr></thead>
+        <tbody id="k-body"></tbody>
+      </table>
+      <div class="pager"><button class="btn sec small" id="k-prev">‹ Vorige</button><span id="k-page" class="muted"></span><button class="btn sec small" id="k-next">Volgende ›</button></div>
+    </div>
+  </section>
+
+  <!-- GEGEVENS -->
+  <section id="v-data" hidden>
+    <h1 style="margin-bottom:16px">Gegevens</h1>
+    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h2>Testklanten maken</h2>
+        <p class="muted" style="margin:0">Maakt verzonnen klanten in de buurt van Aartselaar, met alle schema's (2 weken tot 6 maanden). Je huidige klanten en planning worden vervangen.</p>
+        <label class="f">Aantal klanten<input id="g-n" type="number" min="10" max="3000" value="700"></label>
+        <button class="btn" id="g-go">Maak testklanten</button>
+        <div id="g-msg" class="msg" hidden></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h2>Back-up</h2>
+        <p class="muted" style="margin:0">Alles staat alleen in deze browser op deze computer. Maak regelmatig een back-up, of zet je gegevens zo over naar een andere computer.</p>
+        <button class="btn sec" id="b-export">Back-up downloaden</button>
+        <label class="f">Back-up terugzetten<input type="file" id="b-import" accept=".json,application/json"></label>
+        <div id="b-msg" class="msg" hidden></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h2>Alles wissen</h2>
+        <p class="muted" style="margin:0">Verwijdert alle klanten en de planning uit deze browser.</p>
+        <button class="btn danger" id="w-go">Alles wissen</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+// INSTELLINGEN — alleen hier iets aanpassen
+// ============================================================
+const INSTELLINGEN = {
+  // Ploegen (de volgorde bepaalt Ploeg 1, Ploeg 2, ...)
+  PLOEGEN: ["Ploeg 1", "Ploeg 2"],
+
+  // Dagnorm per ploeg in euro excl. btw: daartussen = groen
+  DAGNORM_MIN: 450,
+  DAGNORM_MAX: 550,
+
+  // Hoeveel dagen terug achterstallige beurten tonen
+  ACHTERSTALLIG_DAGEN: 60,
+
+  // Logo
+  LOGO_URL: "https://windowline.be/images/logo.png"
+};
+// ============================================================
+
+const SCHEMA_LABEL = { w2: "Elke 2 weken", m1: "Elke maand", m2: "Elke 2 maanden", m3: "Elke 3 maanden", m4: "Elke 4 maanden", m6: "Elke 6 maanden" };
+const WEEK_LABEL = ["", "1e", "2e", "3e", "4e"];
+const DAG_LABEL = ["", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag"];
+const DAY = 86400000;
+const $ = (id) => document.getElementById(id);
+const eur = (v) => "€" + Math.round(v).toLocaleString("nl-BE");
+
+// ---------- datums als dagnummers (UTC, geen zomeruur-problemen) ----------
+function dn(iso) { const p = iso.split("-").map(Number); return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / DAY); }
+function isoOf(n) { return new Date(n * DAY).toISOString().slice(0, 10); }
+function wd(n) { const d = new Date(n * DAY).getUTCDay(); return d === 0 ? 7 : d; } // 1=ma ... 7=zo
+function ymOf(n) { const d = new Date(n * DAY); return { y: d.getUTCFullYear(), m: d.getUTCMonth() }; }
+function nthWeekday(y, m, k, w) { const first = Math.round(Date.UTC(y, m, 1) / DAY); return first + ((w - wd(first) + 7) % 7) + (k - 1) * 7; }
+function fmtLong(n) { return new Date(n * DAY).toLocaleDateString("nl-BE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+function fmtShort(n) { return new Date(n * DAY).toLocaleDateString("nl-BE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }); }
+const now = new Date();
+const TODAY = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY);
+
+// ---------- opslag ----------
+function load(k, d) { try { const v = localStorage.getItem("wlp_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save() {
+  try {
+    localStorage.setItem("wlp_klanten", JSON.stringify(klanten));
+    localStorage.setItem("wlp_overrides", JSON.stringify(overrides));
+    localStorage.setItem("wlp_start", JSON.stringify(startDag));
+  } catch (e) { alertBox("Opslaan lukte niet: de browser heeft geen plaats meer."); }
+}
+function alertBox(t) { const m = $("b-msg"); m.className = "msg err"; m.textContent = t; m.hidden = false; }
+
+let klanten = load("klanten", []);
+let overrides = load("overrides", {}); // sleutel "klantId|origineleDatum" -> { done, skip, moved }
+let startDag = load("start", TODAY);    // vóór deze dag telt niets als achterstallig
+let byId = {};
+function index() { byId = {}; klanten.forEach((k) => { byId[k.id] = k; }); }
+index();
+
+// ---------- schema-rekenwerk ----------
+function occurrences(k, a, b) {
+  const out = [];
+  if (k.schema === "w2") {
+    const an = dn(k.anker);
+    if (b < an) return out;
+    let s = an;
+    if (a > an) s = an + Math.ceil((a - an) / 14) * 14;
+    for (let n = s; n <= b; n += 14) out.push(n);
+    return out;
+  }
+  const N = parseInt(k.schema.slice(1), 10);
+  const sp = k.start.split("-").map(Number);
+  const startIdx = sp[0] * 12 + (sp[1] - 1);
+  const A = ymOf(a), B = ymOf(b);
+  for (let idx = A.y * 12 + A.m; idx <= B.y * 12 + B.m; idx++) {
+    if (idx < startIdx || (idx - startIdx) % N !== 0) continue;
+    const n = nthWeekday(Math.floor(idx / 12), idx % 12, k.week, k.dag);
+    if (n >= a && n <= b) out.push(n);
+  }
+  return out;
+}
+const key = (id, n) => id + "|" + isoOf(n);
+
+// alle beurten tussen dag a en b (incl.), met verzettingen toegepast
+function visits(a, b) {
+  const list = [];
+  klanten.forEach((k) => {
+    occurrences(k, a, b).forEach((n) => {
+      const ov = overrides[key(k.id, n)];
+      if (ov && ov.moved) return;
+      list.push({ k, orig: n, date: n, ov: ov || {} });
+    });
+  });
+  Object.keys(overrides).forEach((kk) => {
+    const ov = overrides[kk];
+    if (!ov.moved) return;
+    const m = dn(ov.moved);
+    if (m < a || m > b) return;
+    const parts = kk.split("|");
+    const k = byId[parts[0]];
+    if (k) list.push({ k, orig: dn(parts[1]), date: m, ov });
+  });
+  return list;
+}
+
+function nextVisit(k) {
+  const occ = occurrences(k, TODAY, TODAY + 400);
+  for (const n of occ) {
+    const ov = overrides[key(k.id, n)];
+    if (ov && ov.skip) continue;
+    if (ov && ov.moved) return dn(ov.moved);
+    return n;
+  }
+  return null;
+}
+
+function late(D) {
+  const b = Math.min(D, TODAY) - 1;
+  const a = Math.max(startDag, b - INSTELLINGEN.ACHTERSTALLIG_DAGEN + 1);
+  if (a > b) return [];
+  return visits(a, b).filter((v) => !v.ov.done && !v.ov.skip);
+}
+
+function setOv(v, patch) {
+  const kk = key(v.k.id, v.orig);
+  const ov = Object.assign({}, overrides[kk] || {}, patch);
+  if (ov.moved === isoOf(v.orig)) delete ov.moved;
+  Object.keys(ov).forEach((p) => { if (ov[p] === false || ov[p] === null || ov[p] === undefined) delete ov[p]; });
+  if (Object.keys(ov).length) overrides[kk] = ov; else delete overrides[kk];
+  save();
+}
+
+function normClass(total, count) {
+  if (!count) return "none";
+  if (total < INSTELLINGEN.DAGNORM_MIN) return "lo";
+  if (total > INSTELLINGEN.DAGNORM_MAX) return "hi";
+  return "ok";
+}
+
+// ---------- navigatie ----------
+let curView = "maand";
+let curY = ymOf(TODAY).y, curM = ymOf(TODAY).m;
+let curDay = TODAY;
+function show(v) {
+  curView = v;
+  ["maand", "dag", "klanten", "data"].forEach((s) => { $("v-" + s).hidden = s !== v; });
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v || (v === "dag" && b.dataset.v === "maand")));
+  if (v === "maand") renderMonth();
+  if (v === "dag") renderDay();
+  if (v === "klanten") renderKlanten();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
+
+// ---------- maandoverzicht ----------
+function renderMonth() {
+  $("m-title").textContent = new Date(Date.UTC(curY, curM, 1)).toLocaleDateString("nl-BE", { timeZone: "UTC", month: "long", year: "numeric" });
+  $("m-empty").hidden = klanten.length > 0;
+  const grid = $("m-grid"); grid.innerHTML = "";
+  ["ma", "di", "wo", "do", "vr"].forEach((t) => { const h = document.createElement("div"); h.className = "wdh"; h.textContent = t; grid.appendChild(h); });
+  const first = Math.round(Date.UTC(curY, curM, 1) / DAY);
+  const last = Math.round(Date.UTC(curY, curM + 1, 0) / DAY);
+  const all = visits(first, last);
+  const byDay = {};
+  all.forEach((v) => { (byDay[v.date] = byDay[v.date] || []).push(v); });
+  const lateToday = late(TODAY).length;
+  let start = first - (wd(first) - 1);
+  if (wd(first) >= 6) start = first + (8 - wd(first));
+  for (let n = start; n <= last; n++) {
+    const w = wd(n);
+    if (w >= 6) continue;
+    const cell = document.createElement("button");
+    if (n < first) { cell.className = "cell out"; cell.disabled = true; grid.appendChild(cell); continue; }
+    cell.className = "cell" + (n === TODAY ? " today" : "");
+    const d = document.createElement("div"); d.className = "d";
+    const dl = document.createElement("span"); dl.textContent = new Date(n * DAY).getUTCDate();
+    d.appendChild(dl);
+    if (n === TODAY && lateToday) { const l = document.createElement("span"); l.className = "late"; l.textContent = lateToday + " achterstallig"; d.appendChild(l); }
+    cell.appendChild(d);
+    const dayList = (byDay[n] || []).filter((v) => !v.ov.skip);
+    INSTELLINGEN.PLOEGEN.forEach((naam, i) => {
+      const pv = dayList.filter((v) => (v.k.ploeg || 1) === i + 1);
+      const tot = pv.reduce((s, v) => s + (+v.k.prijs || 0), 0);
+      const done = pv.filter((v) => v.ov.done).length;
+      const p = document.createElement("div");
+      p.className = "pl " + normClass(tot, pv.length);
+      p.textContent = naam.replace("Ploeg ", "P") + ": " + pv.length + " · " + eur(tot) + (done && done === pv.length ? " ✓" : "");
+      cell.appendChild(p);
+    });
+    cell.addEventListener("click", () => { curDay = n; show("dag"); });
+    grid.appendChild(cell);
+  }
+}
+$("m-prev").addEventListener("click", () => { curM--; if (curM < 0) { curM = 11; curY--; } renderMonth(); });
+$("m-next").addEventListener("click", () => { curM++; if (curM > 11) { curM = 0; curY++; } renderMonth(); });
+$("m-today").addEventListener("click", () => { curY = ymOf(TODAY).y; curM = ymOf(TODAY).m; renderMonth(); });
+
+// ---------- dagplanning ----------
+function td(text, cls) { const c = document.createElement("td"); if (cls) c.className = cls; if (text !== undefined) c.textContent = text; return c; }
+
+function visitRow(v, D, isLate) {
+  const tr = document.createElement("tr");
+  if (v.ov.done) tr.className = "done";
+  if (v.ov.skip) tr.className = "skip";
+
+  const c0 = td();
+  if (!isLate) {
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "chk";
+    cb.checked = !!v.ov.done; cb.disabled = !!v.ov.skip; cb.title = "Uitgevoerd";
+    cb.setAttribute("aria-label", "Uitgevoerd: " + v.k.naam);
+    cb.addEventListener("change", () => { setOv(v, { done: cb.checked }); renderDay(); });
+    c0.appendChild(cb);
+  }
+  tr.appendChild(c0);
+
+  const c1 = td();
+  const b = document.createElement("b"); b.textContent = v.k.naam; c1.appendChild(b);
+  if (v.date !== v.orig) { const s = document.createElement("span"); s.className = "badge mv"; s.textContent = "verzet van " + fmtShort(v.orig); c1.appendChild(s); }
+  if (isLate) { const s = document.createElement("span"); s.className = "badge"; s.style.background = "#fff"; s.textContent = fmtShort(v.date); c1.appendChild(s); }
+  if (v.k.notitie) { const s = document.createElement("div"); s.className = "small muted"; s.textContent = v.k.notitie; c1.appendChild(s); }
+  tr.appendChild(c1);
+  tr.appendChild(td(v.k.adres));
+  tr.appendChild(td(v.k.postcode + " " + v.k.gemeente));
+  tr.appendChild(td(SCHEMA_LABEL[v.k.schema], "small muted"));
+  tr.appendChild(td(eur(+v.k.prijs || 0)));
+
+  const c6 = td(); c6.className = "noprint";
+  const acts = document.createElement("div"); acts.className = "acts";
+  if (isLate) {
+    const bt = document.createElement("button"); bt.className = "btn small"; bt.textContent = "Op deze dag zetten";
+    bt.addEventListener("click", () => { setOv(v, { moved: isoOf(D), skip: false }); renderDay(); });
+    acts.appendChild(bt);
+    const sk = document.createElement("button"); sk.className = "btn sec small"; sk.textContent = "Overslaan";
+    sk.addEventListener("click", () => { setOv(v, { skip: true }); renderDay(); });
+    acts.appendChild(sk);
+  } else if (v.ov.skip) {
+    const bt = document.createElement("button"); bt.className = "btn sec small"; bt.textContent = "Terugzetten";
+    bt.addEventListener("click", () => { setOv(v, { skip: false }); renderDay(); });
+    acts.appendChild(bt);
+  } else if (!v.ov.done) {
+    const inp = document.createElement("input"); inp.type = "date"; inp.value = isoOf(v.date + 1); inp.setAttribute("aria-label", "Nieuwe datum voor " + v.k.naam);
+    const bt = document.createElement("button"); bt.className = "btn sec small"; bt.textContent = "Verzetten";
+    bt.addEventListener("click", () => { if (!inp.value) return; setOv(v, { moved: inp.value }); renderDay(); });
+    const sk = document.createElement("button"); sk.className = "btn sec small"; sk.textContent = "Overslaan";
+    sk.addEventListener("click", () => { setOv(v, { skip: true }); renderDay(); });
+    acts.appendChild(inp); acts.appendChild(bt); acts.appendChild(sk);
+  }
+  c6.appendChild(acts);
+  tr.appendChild(c6);
+  return tr;
+}
+
+function headRow() {
+  const tr = document.createElement("tr");
+  ["✓", "Klant", "Adres", "Gemeente", "Schema", "Prijs", ""].forEach((t, i) => { const th = document.createElement("th"); th.textContent = t; if (i === 6) th.className = "noprint"; tr.appendChild(th); });
+  return tr;
+}
+
+function renderDay() {
+  const D = curDay;
+  $("d-title").textContent = fmtLong(D);
+  $("d-printtitle").textContent = "Daglijst " + fmtLong(D);
+
+  const lt = late(D);
+  $("d-late").hidden = !lt.length;
+  if (lt.length) {
+    $("d-late-sum").textContent = lt.length + " achterstallige beurten (niet afgevinkt). Klik om te bekijken.";
+    const body = $("d-late-body"); body.innerHTML = "";
+    lt.sort((x, y) => x.date - y.date).forEach((v) => body.appendChild(visitRow(v, D, true)));
+  }
+
+  const list = visits(D, D);
+  const wrap = $("d-ploegen"); wrap.innerHTML = "";
+  INSTELLINGEN.PLOEGEN.forEach((naam, i) => {
+    const pv = list.filter((v) => (v.k.ploeg || 1) === i + 1)
+      .sort((x, y) => (x.k.gemeente + x.k.adres).localeCompare(y.k.gemeente + y.k.adres));
+    const active = pv.filter((v) => !v.ov.skip);
+    const tot = active.reduce((s, v) => s + (+v.k.prijs || 0), 0);
+    const done = active.filter((v) => v.ov.done).length;
+
+    const box = document.createElement("div"); box.className = "card ploeg";
+    const h = document.createElement("div"); h.className = "ploeghead";
+    const h2 = document.createElement("h2"); h2.textContent = naam; h.appendChild(h2);
+    const s = document.createElement("span"); s.className = "pl " + normClass(tot, active.length);
+    s.textContent = active.length + " klanten · " + eur(tot) + " (norm " + eur(INSTELLINGEN.DAGNORM_MIN) + "–" + eur(INSTELLINGEN.DAGNORM_MAX) + ")";
+    h.appendChild(s);
+    const s2 = document.createElement("span"); s2.className = "muted small noprint"; s2.textContent = done + " van " + active.length + " afgevinkt"; h.appendChild(s2);
+    box.appendChild(h);
+
+    if (!pv.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "Geen beurten gepland."; box.appendChild(p); }
+    else {
+      const w = document.createElement("div"); w.className = "wrap";
+      const t = document.createElement("table");
+      const th = document.createElement("thead"); th.appendChild(headRow()); t.appendChild(th);
+      const tb = document.createElement("tbody");
+      pv.forEach((v) => tb.appendChild(visitRow(v, D, false)));
+      t.appendChild(tb); w.appendChild(t); box.appendChild(w);
+    }
+    wrap.appendChild(box);
+  });
+}
+function stepDay(dir) { let n = curDay + dir; while (wd(n) >= 6) n += dir; curDay = n; renderDay(); }
+$("d-prev").addEventListener("click", () => stepDay(-1));
+$("d-next").addEventListener("click", () => stepDay(1));
+$("d-back").addEventListener("click", () => { curY = ymOf(curDay).y; curM = ymOf(curDay).m; show("maand"); });
+$("d-print").addEventListener("click", () => {
+  $("d-printtitle").style.display = "block";
+  window.print();
+  $("d-printtitle").style.display = "none";
+});
+
+// ---------- klanten ----------
+let page = 0; const PER = 50; let editing = null;
+function filtered() {
+  const q = $("k-search").value.trim().toLowerCase();
+  const arr = klanten.slice().sort((a, b) => a.naam.localeCompare(b.naam));
+  if (!q) return arr;
+  return arr.filter((k) => (k.naam + " " + k.gemeente + " " + k.adres + " " + k.postcode).toLowerCase().includes(q));
+}
+function schemaText(k) {
+  if (k.schema === "w2") return SCHEMA_LABEL.w2 + " (" + DAG_LABEL[wd(dn(k.anker))] + ")";
+  return SCHEMA_LABEL[k.schema] + " · " + WEEK_LABEL[k.week] + " " + DAG_LABEL[k.dag];
+}
+function renderKlanten() {
+  const arr = filtered();
+  $("k-count").textContent = klanten.length + " klanten";
+  const pages = Math.max(1, Math.ceil(arr.length / PER));
+  if (page >= pages) page = pages - 1;
+  const body = $("k-body"); body.innerHTML = "";
+  arr.slice(page * PER, page * PER + PER).forEach((k) => {
+    const tr = document.createElement("tr");
+    tr.appendChild(td(k.naam));
+    tr.appendChild(td(k.adres));
+    tr.appendChild(td(k.postcode + " " + k.gemeente));
+    tr.appendChild(td(schemaText(k), "small"));
+    tr.appendChild(td(INSTELLINGEN.PLOEGEN[(k.ploeg || 1) - 1] || "?"));
+    tr.appendChild(td(eur(+k.prijs || 0)));
+    const nv = nextVisit(k);
+    tr.appendChild(td(nv === null ? "-" : fmtShort(nv)));
+    const c = td(); const b = document.createElement("button"); b.className = "btn sec small"; b.textContent = "Bewerken";
+    b.addEventListener("click", () => openForm(k)); c.appendChild(b); tr.appendChild(c);
+    body.appendChild(tr);
+  });
+  $("k-page").textContent = "Pagina " + (page + 1) + " van " + pages + " (" + arr.length + " resultaten)";
+  $("k-prev").disabled = page === 0; $("k-next").disabled = page >= pages - 1;
+}
+$("k-search").addEventListener("input", () => { page = 0; renderKlanten(); });
+$("k-prev").addEventListener("click", () => { page--; renderKlanten(); });
+$("k-next").addEventListener("click", () => { page++; renderKlanten(); });
+
+const sel = $("f-ploeg");
+INSTELLINGEN.PLOEGEN.forEach((p, i) => { const o = document.createElement("option"); o.value = i + 1; o.textContent = p; sel.appendChild(o); });
+function toggleSchemaFields() {
+  const w = $("f-schema").value === "w2";
+  document.querySelectorAll("[data-m]").forEach((e) => { e.hidden = w; });
+  document.querySelectorAll("[data-w]").forEach((e) => { e.hidden = !w; });
+}
+$("f-schema").addEventListener("change", toggleSchemaFields);
+
+function openForm(k) {
+  editing = k;
+  const d = k || { naam: "", adres: "", postcode: "", gemeente: "", gsm: "", email: "", prijs: "", ploeg: 1, schema: "m1", week: 1, dag: 1, start: isoOf(TODAY).slice(0, 7), anker: isoOf(TODAY), notitie: "" };
+  $("k-form-title").textContent = k ? "Klant bewerken" : "Nieuwe klant";
+  ["naam", "adres", "postcode", "gemeente", "gsm", "email", "prijs", "notitie"].forEach((f) => { $("f-" + f).value = d[f] || ""; });
+  $("f-ploeg").value = d.ploeg || 1;
+  $("f-schema").value = d.schema;
+  $("f-week").value = d.week || 1;
+  $("f-dag").value = d.dag || 1;
+  $("f-start").value = d.start || isoOf(TODAY).slice(0, 7);
+  $("f-anker").value = d.anker || isoOf(TODAY);
+  $("f-del").hidden = !k;
+  $("f-del").textContent = "Verwijderen";
+  $("f-msg").hidden = true;
+  toggleSchemaFields();
+  $("k-form").hidden = false;
+  $("f-naam").focus();
+  window.scrollTo(0, 0);
+}
+$("k-new").addEventListener("click", () => openForm(null));
+$("f-cancel").addEventListener("click", () => { $("k-form").hidden = true; });
+$("f-save").addEventListener("click", () => {
+  const g = (f) => $("f-" + f).value.trim();
+  const schema = $("f-schema").value;
+  const err = (t) => { $("f-msg").textContent = t; $("f-msg").hidden = false; };
+  if (!g("naam")) return err("Vul een naam in.");
+  if (schema === "w2" && !g("anker")) return err("Kies de datum van de eerste beurt.");
+  if (schema === "w2" && wd(dn(g("anker"))) >= 6) return err("De eerste beurt valt in het weekend. Kies een werkdag.");
+  if (schema !== "w2" && !g("start")) return err("Kies de maand van de eerste beurt.");
+  const k = editing || { id: "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+  Object.assign(k, {
+    naam: g("naam"), adres: g("adres"), postcode: g("postcode"), gemeente: g("gemeente"), gsm: g("gsm"), email: g("email"),
+    prijs: parseFloat(g("prijs")) || 0, ploeg: parseInt($("f-ploeg").value, 10), schema,
+    week: parseInt($("f-week").value, 10), dag: parseInt($("f-dag").value, 10), start: g("start"), anker: g("anker"), notitie: g("notitie")
+  });
+  if (!editing) klanten.push(k);
+  index(); save();
+  $("k-form").hidden = true;
+  renderKlanten();
+});
+$("f-del").addEventListener("click", () => {
+  const b = $("f-del");
+  if (b.textContent !== "Zeker? Klik nogmaals") { b.textContent = "Zeker? Klik nogmaals"; return; }
+  const id = editing.id;
+  klanten = klanten.filter((k) => k.id !== id);
+  Object.keys(overrides).forEach((kk) => { if (kk.split("|")[0] === id) delete overrides[kk]; });
+  index(); save();
+  $("k-form").hidden = true;
+  renderKlanten();
+});
+
+// ---------- testklanten ----------
+function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const GEMEENTEN = [ // naam, postcode, ploeg, vaste weekdag
+  ["Aartselaar", "2630", 1, 1], ["Kontich", "2550", 1, 1], ["Edegem", "2650", 1, 2], ["Hove", "2540", 1, 2],
+  ["Mortsel", "2640", 1, 3], ["Lint", "2547", 1, 3], ["Boechout", "2530", 1, 4], ["Wilrijk", "2610", 1, 4],
+  ["Hoboken", "2660", 1, 5], ["Hemiksem", "2620", 1, 5],
+  ["Schelle", "2627", 2, 1], ["Niel", "2845", 2, 1], ["Boom", "2850", 2, 2], ["Rumst", "2840", 2, 2],
+  ["Duffel", "2570", 2, 3], ["Lier", "2500", 2, 3], ["Mechelen", "2800", 2, 4], ["Ranst", "2520", 2, 4],
+  ["Antwerpen", "2018", 2, 5], ["Wommelgem", "2160", 2, 5]
+];
+const VOORNAMEN = ["Jan", "Marc", "Luc", "Peter", "Koen", "Tom", "Bart", "Dirk", "Wim", "Geert", "An", "Els", "Sofie", "Katrien", "Lies", "Inge", "Nathalie", "Veerle", "Hilde", "Ann", "Kristof", "Pieter", "Joris", "Sarah", "Lotte"];
+const ACHTERNAMEN = ["Peeters", "Janssens", "Maes", "Jacobs", "Mertens", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Dubois", "Hermans", "Aerts", "Michiels", "Pauwels", "Van den Broeck", "Vermeulen", "Van Damme", "De Clercq", "Smets", "Verhoeven", "Van Dyck", "Bogaerts", "Coppens", "Segers", "Lambrechts", "Van Hoof", "Verstraeten", "Cools", "Wuyts"];
+const STRATEN = ["Kerkstraat", "Dorpsstraat", "Stationsstraat", "Molenstraat", "Nieuwstraat", "Schoolstraat", "Kapelstraat", "Boomsesteenweg", "Kleistraat", "Lindelei", "Eikenlaan", "Beukenlaan", "Veldstraat", "Hoogstraat", "Processieweg", "Kontichsesteenweg", "Leugenberg", "Kioskplaats", "Groeningenlei", "Parklaan"];
+
+function makeTest(n) {
+  const r = rng(20261212);
+  const pick = (arr) => arr[Math.floor(r() * arr.length)];
+  const out = [];
+  const startMonthIdx = ymOf(TODAY).y * 12 + ymOf(TODAY).m;
+  for (let i = 0; i < n; i++) {
+    const g = pick(GEMEENTEN);
+    const x = r();
+    const schema = x < 0.05 ? "w2" : x < 0.40 ? "m1" : x < 0.70 ? "m2" : x < 0.85 ? "m3" : x < 0.97 ? "m4" : "m6";
+    const N = schema === "w2" ? 0 : parseInt(schema.slice(1), 10);
+    const dag = r() < 0.7 ? g[3] : 1 + Math.floor(r() * 5);
+    const week = 1 + Math.floor(r() * 4);
+    const t = r();
+    const prijs = t < 0.45 ? 25 + Math.round(r() * 15) : t < 0.80 ? 35 + Math.round(r() * 20) : t < 0.95 ? 55 + Math.round(r() * 55) : 80 + Math.round(r() * 120);
+    const sIdx = startMonthIdx - (N ? Math.floor(r() * N) : 0);
+    const start = Math.floor(sIdx / 12) + "-" + String((sIdx % 12) + 1).padStart(2, "0");
+    let anker = TODAY - Math.floor(r() * 14);
+    anker += ((dag - wd(anker)) + 7) % 7; // eerstvolgende juiste weekdag
+    const vn = pick(VOORNAMEN), an = pick(ACHTERNAMEN);
+    out.push({
+      id: "t" + i, naam: (t >= 0.95 ? "Bedrijf " + an : an + " " + vn), adres: pick(STRATEN) + " " + (1 + Math.floor(r() * 180)),
+      postcode: g[1], gemeente: g[0], gsm: "", email: "", prijs, ploeg: g[2], schema, week, dag, start, anker: isoOf(anker),
+      notitie: r() < 0.08 ? pick(["Sleutel bij buren", "Hond in tuin", "Ook veranda", "Achterkant via poort", "Bellen bij aankomst"]) : ""
+    });
+  }
+  return out;
+}
+$("g-go").addEventListener("click", () => {
+  const b = $("g-go");
+  if (klanten.length && b.textContent !== "Zeker? Je huidige klanten verdwijnen") { b.textContent = "Zeker? Je huidige klanten verdwijnen"; return; }
+  const n = Math.max(10, Math.min(3000, parseInt($("g-n").value, 10) || 700));
+  klanten = makeTest(n); overrides = {}; startDag = TODAY;
+  index(); save();
+  b.textContent = "Maak testklanten";
+  const m = $("g-msg"); m.className = "msg ok"; m.textContent = n + " testklanten gemaakt. Bekijk ze bij Planning."; m.hidden = false;
+});
+
+// ---------- back-up ----------
+$("b-export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ versie: 1, klanten, overrides, startDag: isoOf(startDag) }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "windowline-planning-backup-" + isoOf(TODAY) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+});
+$("b-import").addEventListener("change", () => {
+  const f = $("b-import").files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const m = $("b-msg");
+    try {
+      const d = JSON.parse(rd.result);
+      if (!Array.isArray(d.klanten)) throw new Error();
+      klanten = d.klanten; overrides = d.overrides || {}; startDag = d.startDag ? dn(d.startDag) : TODAY;
+      index(); save();
+      m.className = "msg ok"; m.textContent = klanten.length + " klanten teruggezet.";
+    } catch (e) { m.className = "msg err"; m.textContent = "Dit is geen geldig back-upbestand."; }
+    m.hidden = false; $("b-import").value = "";
+  };
+  rd.readAsText(f);
+});
+$("w-go").addEventListener("click", () => {
+  const b = $("w-go");
+  if (b.textContent !== "Zeker? Klik nogmaals") { b.textContent = "Zeker? Klik nogmaals"; return; }
+  klanten = []; overrides = {}; startDag = TODAY; index(); save();
+  b.textContent = "Alles wissen";
+});
+
+// ---------- start ----------
+$("logo").src = INSTELLINGEN.LOGO_URL;
+show("maand");
+</script>
+</body>
+</html>
