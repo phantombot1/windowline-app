@@ -172,14 +172,8 @@
           <option value="m4">Elke 4 maanden</option>
           <option value="m6">Elke 6 maanden</option>
         </select></label>
-        <label class="f" data-m>Welke week van de maand<select id="f-week">
-          <option value="1">1e</option><option value="2">2e</option><option value="3">3e</option><option value="4">4e</option>
-        </select></label>
-        <label class="f" data-m>Welke dag<select id="f-dag">
-          <option value="1">maandag</option><option value="2">dinsdag</option><option value="3">woensdag</option><option value="4">donderdag</option><option value="5">vrijdag</option>
-        </select></label>
-        <label class="f" data-m>Eerste beurt in maand<input id="f-start" type="month"></label>
-        <label class="f" data-w>Eerste beurt op<input id="f-anker" type="date"></label>
+        <label class="f">Eerste beurt op<input id="f-anker" type="date"></label>
+        <div id="f-hint" class="msg ok" style="align-self:end"></div>
         <label class="f" style="grid-column:1/-1">Notitie<input id="f-notitie"></label>
       </div>
       <div id="f-msg" class="msg err" hidden style="margin-top:12px"></div>
@@ -207,7 +201,7 @@
       <div class="card" style="display:flex;flex-direction:column;gap:10px">
         <h2>Testklanten maken</h2>
         <p class="muted" style="margin:0">Maakt verzonnen klanten in de buurt van Aartselaar, met alle schema's (2 weken tot 6 maanden). Je huidige klanten en planning worden vervangen.</p>
-        <label class="f">Aantal klanten<input id="g-n" type="number" min="10" max="3000" value="700"></label>
+        <label class="f">Aantal klanten<input id="g-n" type="number" min="10" max="3000" value="200"></label>
         <button class="btn" id="g-go">Maak testklanten</button>
         <div id="g-msg" class="msg" hidden></div>
       </div>
@@ -242,13 +236,16 @@ const INSTELLINGEN = {
   // Hoeveel dagen terug achterstallige beurten tonen
   ACHTERSTALLIG_DAGEN: 60,
 
+  // Testklanten die automatisch aangemaakt worden als de planning leeg is (0 = uit)
+  AUTO_TESTKLANTEN: 200,
+
   // Logo
   LOGO_URL: "https://windowline.be/images/logo.png"
 };
 // ============================================================
 
 const SCHEMA_LABEL = { w2: "Elke 2 weken", m1: "Elke maand", m2: "Elke 2 maanden", m3: "Elke 3 maanden", m4: "Elke 4 maanden", m6: "Elke 6 maanden" };
-const WEEK_LABEL = ["", "1e", "2e", "3e", "4e"];
+const WEEK_LABEL = ["", "1e", "2e", "3e", "4e", "laatste"];
 const DAG_LABEL = ["", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag"];
 const DAY = 86400000;
 const $ = (id) => document.getElementById(id);
@@ -259,7 +256,16 @@ function dn(iso) { const p = iso.split("-").map(Number); return Math.round(Date.
 function isoOf(n) { return new Date(n * DAY).toISOString().slice(0, 10); }
 function wd(n) { const d = new Date(n * DAY).getUTCDay(); return d === 0 ? 7 : d; } // 1=ma ... 7=zo
 function ymOf(n) { const d = new Date(n * DAY); return { y: d.getUTCFullYear(), m: d.getUTCMonth() }; }
-function nthWeekday(y, m, k, w) { const first = Math.round(Date.UTC(y, m, 1) / DAY); return first + ((w - wd(first) + 7) % 7) + (k - 1) * 7; }
+// k = 1..4: de 1e..4e weekdag w van de maand; k = 5: de laatste weekdag w van de maand
+function nthWeekday(y, m, k, w) {
+  if (k >= 5) { const last = Math.round(Date.UTC(y, m + 1, 0) / DAY); return last - ((wd(last) - w + 7) % 7); }
+  const first = Math.round(Date.UTC(y, m, 1) / DAY); return first + ((w - wd(first) + 7) % 7) + (k - 1) * 7;
+}
+// uit een startdatum afleiden welke weekdag van de maand het is
+function ritme(iso) {
+  const n = dn(iso); const day = new Date(n * DAY).getUTCDate();
+  return { dag: wd(n), week: Math.min(5, Math.ceil(day / 7)), start: iso.slice(0, 7) };
+}
 function fmtLong(n) { return new Date(n * DAY).toLocaleDateString("nl-BE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
 function fmtShort(n) { return new Date(n * DAY).toLocaleDateString("nl-BE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }); }
 const now = new Date();
@@ -577,11 +583,18 @@ $("k-next").addEventListener("click", () => { page++; renderKlanten(); });
 const sel = $("f-ploeg");
 INSTELLINGEN.PLOEGEN.forEach((p, i) => { const o = document.createElement("option"); o.value = i + 1; o.textContent = p; sel.appendChild(o); });
 function toggleSchemaFields() {
-  const w = $("f-schema").value === "w2";
-  document.querySelectorAll("[data-m]").forEach((e) => { e.hidden = w; });
-  document.querySelectorAll("[data-w]").forEach((e) => { e.hidden = !w; });
+  const h = $("f-hint"); const v = $("f-anker").value; const schema = $("f-schema").value;
+  if (!v) { h.className = "msg err"; h.textContent = "Kies de datum van de eerste beurt."; return; }
+  const n = dn(v);
+  if (wd(n) >= 6) { h.className = "msg err"; h.textContent = "Die datum valt in het weekend. Kies een werkdag."; return; }
+  const r = ritme(v);
+  h.className = "msg ok";
+  if (schema === "w2") h.textContent = "Elke 2 weken op " + DAG_LABEL[r.dag] + ", vanaf " + fmtShort(n) + ".";
+  else h.textContent = SCHEMA_LABEL[schema] + " op de " + WEEK_LABEL[r.week] + " " + DAG_LABEL[r.dag] + " van de maand, vanaf " + fmtShort(n) + "." +
+    (r.week === 5 ? " (Na de 28ste: altijd de laatste " + DAG_LABEL[r.dag] + ".)" : "");
 }
 $("f-schema").addEventListener("change", toggleSchemaFields);
+$("f-anker").addEventListener("input", toggleSchemaFields);
 
 function openForm(k) {
   editing = k;
@@ -590,10 +603,9 @@ function openForm(k) {
   ["naam", "adres", "postcode", "gemeente", "gsm", "email", "prijs", "notitie"].forEach((f) => { $("f-" + f).value = d[f] || ""; });
   $("f-ploeg").value = d.ploeg || 1;
   $("f-schema").value = d.schema;
-  $("f-week").value = d.week || 1;
-  $("f-dag").value = d.dag || 1;
-  $("f-start").value = d.start || isoOf(TODAY).slice(0, 7);
-  $("f-anker").value = d.anker || isoOf(TODAY);
+  let ank = d.anker || isoOf(TODAY);
+  if (k && k.schema !== "w2" && k.start) { const sp = k.start.split("-").map(Number); ank = isoOf(nthWeekday(sp[0], sp[1] - 1, k.week, k.dag)); }
+  $("f-anker").value = ank;
   $("f-del").hidden = !k;
   $("f-del").textContent = "Verwijderen";
   $("f-msg").hidden = true;
@@ -609,14 +621,14 @@ $("f-save").addEventListener("click", () => {
   const schema = $("f-schema").value;
   const err = (t) => { $("f-msg").textContent = t; $("f-msg").hidden = false; };
   if (!g("naam")) return err("Vul een naam in.");
-  if (schema === "w2" && !g("anker")) return err("Kies de datum van de eerste beurt.");
-  if (schema === "w2" && wd(dn(g("anker"))) >= 6) return err("De eerste beurt valt in het weekend. Kies een werkdag.");
-  if (schema !== "w2" && !g("start")) return err("Kies de maand van de eerste beurt.");
+  if (!g("anker")) return err("Kies de datum van de eerste beurt.");
+  if (wd(dn(g("anker"))) >= 6) return err("De eerste beurt valt in het weekend. Kies een werkdag.");
+  const r = ritme(g("anker"));
   const k = editing || { id: "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
   Object.assign(k, {
     naam: g("naam"), adres: g("adres"), postcode: g("postcode"), gemeente: g("gemeente"), gsm: g("gsm"), email: g("email"),
     prijs: parseFloat(g("prijs")) || 0, ploeg: parseInt($("f-ploeg").value, 10), schema,
-    week: parseInt($("f-week").value, 10), dag: parseInt($("f-dag").value, 10), start: g("start"), anker: g("anker"), notitie: g("notitie")
+    week: r.week, dag: r.dag, start: r.start, anker: g("anker"), notitie: g("notitie")
   });
   if (!editing) klanten.push(k);
   index(); save();
@@ -666,6 +678,7 @@ function makeTest(n) {
     const start = Math.floor(sIdx / 12) + "-" + String((sIdx % 12) + 1).padStart(2, "0");
     let anker = TODAY - Math.floor(r() * 14);
     anker += ((dag - wd(anker)) + 7) % 7; // eerstvolgende juiste weekdag
+    if (N) anker = nthWeekday(Math.floor(sIdx / 12), sIdx % 12, week, dag); // maandklant: eerste beurt = die weekdag in de startmaand
     const vn = pick(VOORNAMEN), an = pick(ACHTERNAMEN);
     out.push({
       id: "t" + i, naam: (t >= 0.95 ? "Bedrijf " + an : an + " " + vn), adres: pick(STRATEN) + " " + (1 + Math.floor(r() * 180)),
@@ -678,7 +691,7 @@ function makeTest(n) {
 $("g-go").addEventListener("click", () => {
   const b = $("g-go");
   if (klanten.length && b.textContent !== "Zeker? Je huidige klanten verdwijnen") { b.textContent = "Zeker? Je huidige klanten verdwijnen"; return; }
-  const n = Math.max(10, Math.min(3000, parseInt($("g-n").value, 10) || 700));
+  const n = Math.max(10, Math.min(3000, parseInt($("g-n").value, 10) || 200));
   klanten = makeTest(n); overrides = {}; startDag = TODAY;
   index(); save();
   b.textContent = "Maak testklanten";
@@ -718,6 +731,10 @@ $("w-go").addEventListener("click", () => {
 
 // ---------- start ----------
 $("logo").src = INSTELLINGEN.LOGO_URL;
+// lege planning bij de eerste keer openen: meteen testklanten zetten
+if (!klanten.length && INSTELLINGEN.AUTO_TESTKLANTEN > 0) {
+  klanten = makeTest(INSTELLINGEN.AUTO_TESTKLANTEN); overrides = {}; startDag = TODAY; index(); save();
+}
 show("maand");
 </script>
 </body>
