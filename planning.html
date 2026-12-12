@@ -95,6 +95,30 @@
   .chip { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; font-weight: 600; color: var(--navy); cursor: pointer; }
   .chip:hover { border-color: var(--accent); color: var(--accent); }
 
+  /* start */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(14,42,71,.06); }
+  .kpi .l { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .kpi .v { font-size: 26px; font-weight: 800; color: var(--navy); margin-top: 4px; }
+  .kpi .s { font-size: 12px; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .weer { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+  .wday { border-radius: 12px; background: var(--ground); padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+  .wday b { color: var(--navy); text-transform: capitalize; }
+  .wday .t { font-size: 18px; font-weight: 800; color: var(--navy); }
+  .wday.nat { background: var(--warnbg); }
+  .wday .warn { color: var(--warn); font-weight: 700; font-size: 12px; }
+  .lst { display: flex; flex-direction: column; margin-top: 8px; }
+  .lst button { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; gap: 10px; text-align: left; border: none; background: none; font: inherit; color: var(--text); padding: 7px 4px; border-bottom: 1px solid #EDF1F5; cursor: pointer; }
+  .lst button:hover { background: var(--ground); }
+  .lst .dt { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .lst.late .dt { color: var(--err); }
+  .lst .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lst .nm small { color: var(--muted); }
+  .chartbox svg { width: 100%; height: auto; display: block; }
+  .clegend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  .clegend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+
   @media print {
     header, .noprint, .alert { display: none !important; }
     .print-only { display: block !important; }
@@ -113,7 +137,8 @@
     <img id="logo" alt="Windowline">
     <span class="tag">TESTVERSIE · gegevens blijven alleen in deze browser</span>
     <nav class="tabs">
-      <button data-v="maand" class="on">Planning</button>
+      <button data-v="start" class="on">Start</button>
+      <button data-v="maand">Planning</button>
       <button data-v="klanten">Klanten</button>
       <button data-v="data">Gegevens</button>
     </nav>
@@ -121,8 +146,48 @@
 </header>
 
 <main>
+  <!-- START -->
+  <section id="v-start">
+    <div class="card" style="margin-bottom:16px">
+      <div class="ploeghead"><h2>Weersverwachting Aartselaar</h2><span class="muted small">met wat er gepland staat</span></div>
+      <div class="weer" id="s-weer"><span class="muted">Weer laden…</span></div>
+    </div>
+
+    <div class="kpis" id="s-kpis"></div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="toolbar" style="margin-bottom:4px">
+        <h2>Statistieken</h2>
+        <span class="muted small" id="s-range"></span>
+        <span class="spacer"></span>
+        <select id="s-mode" aria-label="Periode"><option value="dag">Per dag</option><option value="week" selected>Per week</option><option value="maand">Per maand</option></select>
+        <button class="btn sec small" id="s-prev">« Terug</button>
+        <button class="btn sec small" id="s-next">Vooruit »</button>
+      </div>
+      <div class="cols" style="margin:0">
+        <div class="chartbox">
+          <b style="color:var(--navy)">Opdrachten</b>
+          <div class="clegend"><span><i style="background:#9EC2F0"></i>Gepland</span><span><i style="background:#1769D3"></i>Uitgevoerd</span></div>
+          <div id="s-chart1"></div>
+        </div>
+        <div class="chartbox">
+          <b style="color:var(--navy)">Omzet (excl. btw)</b>
+          <div class="clegend"><span><i style="background:#9EC2F0"></i>Gepland</span><span><i style="background:#1769D3"></i>Uitgevoerd</span></div>
+          <div id="s-chart2"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="card"><div class="ploeghead"><h2>Resterende opdrachten deze week</h2></div><div class="lst" id="s-rest"></div></div>
+      <div class="card"><div class="ploeghead"><h2 style="color:var(--err)">Achterstallige opdrachten</h2><span class="muted small" id="s-late-n"></span></div><div class="lst late" id="s-late"></div></div>
+      <div class="card"><div class="ploeghead"><h2>Recente klanten</h2></div><div class="lst" id="s-recent"></div>
+        <div class="toolbar" style="margin:12px 0 0"><button class="btn sec small" id="s-kl">Klanten</button><button class="btn small" id="s-new">+ Nieuwe klant</button></div></div>
+    </div>
+  </section>
+
   <!-- MAAND -->
-  <section id="v-maand">
+  <section id="v-maand" hidden>
     <div class="toolbar">
       <button class="btn sec" id="m-prev" aria-label="Vorige maand">‹</button>
       <h1 id="m-title" style="min-width:200px;text-align:center;text-transform:capitalize"></h1>
@@ -189,6 +254,8 @@
       <h1>Klanten</h1>
       <span class="muted" id="k-count"></span>
       <span class="spacer"></span>
+      <select id="k-fstatus" aria-label="Filter status"><option value="1">Actieve klanten</option><option value="0">Inactieve klanten</option><option value="">Alle klanten</option></select>
+      <select id="k-fsoort" aria-label="Filter soort"><option value="">Particulier + bedrijf</option><option value="particulier">Particulier</option><option value="bedrijf">Bedrijf</option></select>
       <input type="search" id="k-search" placeholder="Zoek op naam, klantnummer, gemeente of adres" style="min-width:260px">
       <button class="btn" id="k-new">+ Nieuwe klant</button>
     </div>
@@ -198,6 +265,9 @@
       <div class="grid2">
         <label class="f">Klantnummer<input id="f-nr"></label>
         <label class="f">Naam<input id="f-naam"></label>
+        <label class="f">Contactpersoon<input id="f-contact"></label>
+        <label class="f">Soort<select id="f-soort"><option value="particulier">Particulier</option><option value="bedrijf">Bedrijf</option></select></label>
+        <label class="f">Status<select id="f-status"><option value="1">Actief</option><option value="0">Inactief (niet meer plannen)</option></select></label>
         <label class="f">Adres<input id="f-adres"></label>
         <label class="f">Postcode<input id="f-postcode"></label>
         <label class="f">Gemeente<input id="f-gemeente"></label>
@@ -214,6 +284,7 @@
         <label class="f">Eerste beurt op<input id="f-anker" type="date"></label>
         <div id="f-hint" class="msg ok" style="align-self:end"></div>
         <label class="f">Einddatum (mag leeg)<input id="f-eind" type="date"></label>
+        <label class="f">Laatste beurt in oud systeem (mag leeg)<input id="f-vorige" type="date"></label>
         <label class="f" style="grid-column:1/-1">Notitie voor de ploeg (sleutel, hond, ...)<input id="f-notitie"></label>
         <label class="f" style="grid-column:1/-1">Veiligheid / instructie (wordt opvallend afgedrukt)<input id="f-instructie" placeholder="bv. werken met machines alleen 's avonds"></label>
       </div>
@@ -239,7 +310,7 @@
 
     <div class="card wrap">
       <table>
-        <thead><tr><th>Naam</th><th>Adres</th><th>Om de</th><th>Werk</th><th>Per beurt</th><th>Volgende beurt</th><th></th></tr></thead>
+        <thead><tr><th>Nr.</th><th>Naam</th><th>Soort</th><th>Adres</th><th>Om de</th><th>Werk</th><th>Per beurt</th><th>Vorige beurt</th><th>Volgende beurt</th><th></th></tr></thead>
         <tbody id="k-body"></tbody>
       </table>
       <div class="pager"><button class="btn sec small" id="k-prev">‹ Vorige</button><span id="k-page" class="muted"></span><button class="btn sec small" id="k-next">Volgende ›</button></div>
@@ -301,6 +372,11 @@ const INSTELLINGEN = {
   // Testklanten die automatisch aangemaakt worden als de planning leeg is (0 = uit)
   AUTO_TESTKLANTEN: 200,
 
+  // Weersverwachting (Aartselaar) en vanaf hoeveel % regenkans een dag oranje kleurt
+  WEER_LAT: 51.13,
+  WEER_LON: 4.38,
+  REGEN_WAARSCHUWING: 60,
+
   // Logo
   LOGO_URL: "https://windowline.be/images/logo.png"
 };
@@ -332,6 +408,7 @@ function ritme(iso) {
   return { dag: wd(n), week: Math.min(5, Math.ceil(day / 7)), start: iso.slice(0, 7) };
 }
 function fmtLong(n) { return new Date(n * DAY).toLocaleDateString("nl-BE", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+function fmtDatum(n) { return new Date(n * DAY).toLocaleDateString("nl-BE", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "2-digit" }); }
 function fmtShort(n) { return new Date(n * DAY).toLocaleDateString("nl-BE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }); }
 const now = new Date();
 const TODAY = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY);
@@ -359,6 +436,8 @@ const nieuweTaakId = () => "t" + Date.now().toString(36) + (taakTeller++).toStri
 function migreer(k) {
   if (!Array.isArray(k.taken)) k.taken = [{ id: nieuweTaakId(), o: "Glaswas", p: +k.prijs || 0, a: false }];
   delete k.prijs; delete k.ploeg;
+  if (k.actief === undefined) k.actief = true;
+  if (!k.soort) k.soort = "particulier";
   return k;
 }
 function index() { byId = {}; klanten.forEach((k) => { migreer(k); byId[k.id] = k; }); }
@@ -374,6 +453,7 @@ const ploegenOp = (n) => Math.min(MAX_PLOEGEN, dagPloegen[isoOf(n)] || INSTELLIN
 
 // ---------- schema-rekenwerk ----------
 function occurrences(k, a, b) {
+  if (k.actief === false) return [];
   if (k.eind) b = Math.min(b, dn(k.eind));
   const out = [];
   if (a > b) return out;
@@ -430,6 +510,20 @@ function nextVisit(k) {
   return null;
 }
 
+// laatste uitgevoerde beurt: afgevinkt in deze planning, anders de datum uit het oude systeem
+function vorigeBeurt(k) {
+  let best = k.vorige ? dn(k.vorige) : null;
+  Object.keys(overrides).forEach((kk) => {
+    const ov = overrides[kk];
+    if (!ov.done) return;
+    const parts = kk.split("|");
+    if (parts[0] !== k.id) return;
+    const d = ov.moved ? dn(ov.moved) : dn(parts[1]);
+    if (best === null || d > best) best = d;
+  });
+  return best;
+}
+
 function late(D) {
   const b = Math.min(D, TODAY) - 1;
   const a = Math.max(startDag, b - INSTELLINGEN.ACHTERSTALLIG_DAGEN + 1);
@@ -478,8 +572,9 @@ let curY = ymOf(TODAY).y, curM = ymOf(TODAY).m;
 let curDay = TODAY;
 let rapport = false;
 function show(v) {
-  ["maand", "dag", "klanten", "data"].forEach((s) => { $("v-" + s).hidden = s !== v; });
+  ["start", "maand", "dag", "klanten", "data"].forEach((s) => { $("v-" + s).hidden = s !== v; });
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v || (v === "dag" && b.dataset.v === "maand")));
+  if (v === "start") renderStart();
   if (v === "maand") renderMonth();
   if (v === "dag") renderDay();
   if (v === "klanten") renderKlanten();
@@ -739,9 +834,12 @@ $("d-print").addEventListener("click", () => window.print());
 let page = 0; const PER = 50; let editing = null; let formTaken = [];
 function filtered() {
   const q = $("k-search").value.trim().toLowerCase();
-  const arr = klanten.slice().sort((a, b) => a.naam.localeCompare(b.naam));
+  const fs = $("k-fstatus").value, fso = $("k-fsoort").value;
+  const arr = klanten.slice().sort((a, b) => a.naam.localeCompare(b.naam))
+    .filter((k) => fs === "" || (fs === "1") === (k.actief !== false))
+    .filter((k) => !fso || k.soort === fso);
   if (!q) return arr;
-  return arr.filter((k) => ((k.nr || "") + " " + k.naam + " " + k.gemeente + " " + k.adres + " " + k.postcode).toLowerCase().includes(q));
+  return arr.filter((k) => ((k.nr || "") + " " + k.naam + " " + (k.contact || "") + " " + k.gemeente + " " + k.adres + " " + k.postcode).toLowerCase().includes(q));
 }
 function schemaText(k) {
   if (k.schema === "w2") return SCHEMA_LABEL.w2 + " (" + DAG_LABEL[wd(dn(k.anker))] + ")";
@@ -755,12 +853,21 @@ function renderKlanten() {
   const body = $("k-body"); body.innerHTML = "";
   arr.slice(page * PER, page * PER + PER).forEach((k) => {
     const tr = document.createElement("tr");
+    if (k.actief === false) tr.style.opacity = "0.55";
+    tr.appendChild(td(k.nr || "-", "small"));
     const cn = td(); const nb = document.createElement("b"); nb.textContent = k.naam; cn.appendChild(nb);
-    if (k.nr) { const s = document.createElement("div"); s.className = "small muted"; s.textContent = "Klantnr. " + k.nr; cn.appendChild(s); }
+    if (k.contact) { const s = document.createElement("div"); s.className = "small muted"; s.textContent = "Contact: " + k.contact; cn.appendChild(s); }
     if (k.eind) { const s = document.createElement("div"); s.className = "small"; s.style.color = "var(--err)"; s.style.fontWeight = "700"; s.textContent = (dn(k.eind) < TODAY ? "Gestopt op " : "Stopt op ") + fmtShort(dn(k.eind)); cn.appendChild(s); }
     if (k.instructie) { const s = document.createElement("div"); s.className = "instr"; s.textContent = "⚠ " + k.instructie; cn.appendChild(s); }
     if (k.notitie) { const s = document.createElement("div"); s.className = "small"; s.style.color = "var(--warn)"; s.textContent = "! " + k.notitie; cn.appendChild(s); }
     tr.appendChild(cn);
+    const cs = td(); cs.className = "small";
+    const so = document.createElement("div"); so.textContent = k.soort === "bedrijf" ? "Bedrijf" : "Particulier"; cs.appendChild(so);
+    const st = document.createElement("span"); st.className = "badge"; st.style.marginLeft = "0";
+    if (k.actief === false) { st.textContent = "Inactief"; st.style.background = "var(--ground)"; st.style.color = "var(--muted)"; }
+    else { st.textContent = "Actief"; st.style.background = "var(--okbg)"; st.style.color = "var(--ok)"; }
+    cs.appendChild(st);
+    tr.appendChild(cs);
     const ca = td(k.adres); const gm = document.createElement("div"); gm.className = "small muted"; gm.textContent = k.postcode + " " + k.gemeente; ca.appendChild(gm);
     tr.appendChild(ca);
     tr.appendChild(td(SCHEMA_KORT[k.schema]));
@@ -775,8 +882,10 @@ function renderKlanten() {
     tr.appendChild(cw);
     const cp = td(eur(vastePrijs(k))); cp.style.fontWeight = "700";
     tr.appendChild(cp);
+    const vb = vorigeBeurt(k);
+    tr.appendChild(td(vb === null ? "-" : fmtDatum(vb), "small"));
     const nv = nextVisit(k);
-    tr.appendChild(td(nv === null ? "-" : fmtShort(nv)));
+    tr.appendChild(td(nv === null ? "-" : fmtDatum(nv), "small"));
     const c = td(); const b = document.createElement("button"); b.className = "btn sec small"; b.textContent = "Bewerken";
     b.addEventListener("click", () => openForm(k)); c.appendChild(b); tr.appendChild(c);
     body.appendChild(tr);
@@ -785,6 +894,8 @@ function renderKlanten() {
   $("k-prev").disabled = page === 0; $("k-next").disabled = page >= pages - 1;
 }
 $("k-search").addEventListener("input", () => { page = 0; renderKlanten(); });
+$("k-fstatus").addEventListener("change", () => { page = 0; renderKlanten(); });
+$("k-fsoort").addEventListener("change", () => { page = 0; renderKlanten(); });
 $("k-prev").addEventListener("click", () => { page--; renderKlanten(); });
 $("k-next").addEventListener("click", () => { page++; renderKlanten(); });
 
@@ -843,8 +954,10 @@ function openForm(k) {
   editing = k;
   const d = k || { naam: "", adres: "", postcode: "", gemeente: "", gsm: "", email: "", schema: "m1", anker: isoOf(TODAY), notitie: "", taken: [] };
   $("k-form-title").textContent = k ? "Klant bewerken" : "Nieuwe klant";
-  ["nr", "naam", "adres", "postcode", "gemeente", "gsm", "email", "notitie", "instructie", "eind"].forEach((f) => { $("f-" + f).value = d[f] || ""; });
+  ["nr", "naam", "contact", "adres", "postcode", "gemeente", "gsm", "email", "notitie", "instructie", "eind", "vorige"].forEach((f) => { $("f-" + f).value = d[f] || ""; });
   $("f-schema").value = d.schema;
+  $("f-soort").value = d.soort || "particulier";
+  $("f-status").value = d.actief === false ? "0" : "1";
   let ank = d.anker || isoOf(TODAY);
   if (k && k.schema !== "w2" && k.start) { const sp = k.start.split("-").map(Number); ank = isoOf(nthWeekday(sp[0], sp[1] - 1, k.week, k.dag)); }
   $("f-anker").value = ank;
@@ -873,11 +986,12 @@ $("f-save").addEventListener("click", () => {
   const r = ritme(g("anker"));
   const k = editing || { id: "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
   Object.assign(k, {
-    nr: g("nr"), eind: g("eind"), instructie: g("instructie"),
+    nr: g("nr"), eind: g("eind"), instructie: g("instructie"), contact: g("contact"), vorige: g("vorige"),
+    soort: $("f-soort").value, actief: $("f-status").value === "1",
     naam: g("naam"), adres: g("adres"), postcode: g("postcode"), gemeente: g("gemeente"), gsm: g("gsm"), email: g("email"),
     schema: $("f-schema").value, week: r.week, dag: r.dag, start: r.start, anker: g("anker"), notitie: g("notitie"), taken
   });
-  if (!editing) klanten.push(k);
+  if (!editing) { k.aangemaakt = new Date().toISOString(); klanten.push(k); }
   index(); save();
   $("k-form").hidden = true;
   renderKlanten();
@@ -945,15 +1059,17 @@ function makeTest(n) {
     const week = 1 + Math.floor(r() * 4);
     const t = r();
     const soort = t < 0.45 ? "rij" : t < 0.80 ? "half" : t < 0.95 ? "villa" : "bedrijf";
-    const sIdx = startMonthIdx - (N ? Math.floor(r() * N) : 0);
+    const sIdx = startMonthIdx - 12 - (N ? Math.floor(r() * N) : 0); // een jaar terug, zodat er al verleden is
     const start = Math.floor(sIdx / 12) + "-" + String((sIdx % 12) + 1).padStart(2, "0");
-    let anker = TODAY - Math.floor(r() * 14);
+    let anker = TODAY - 84 - Math.floor(r() * 14);
     anker += ((dag - wd(anker)) + 7) % 7;
     if (N) anker = nthWeekday(Math.floor(sIdx / 12), sIdx % 12, week, dag);
     const vn = pick(VOORNAMEN), an = pick(ACHTERNAMEN);
     out.push({
       id: "t" + i, nr: String(1001 + i), eind: r() < 0.02 ? isoOf(TODAY + 30 + Math.floor(r() * 90)) : "",
       instructie: r() < 0.04 ? pick(["Ladder niet tegen de dakgoot zetten", "Werken met hoogtewerker: zone afbakenen", "Alleen na 17u (winkel open)"]) : "",
+      soort: soort === "bedrijf" ? "bedrijf" : "particulier", actief: r() > 0.08, contact: soort === "bedrijf" ? vn + " " + pick(ACHTERNAMEN) : "",
+      vorige: isoOf(TODAY - 10 - Math.floor(r() * 120)),
       naam: (soort === "bedrijf" ? "Bedrijf " + an : an + " " + vn), adres: pick(STRATEN) + " " + (1 + Math.floor(r() * 180)),
       postcode: g[1], gemeente: g[0], gsm: "", email: "", schema, week, dag, start, anker: isoOf(anker),
       notitie: r() < 0.08 ? pick(["Sleutel bij buren", "Hond in tuin", "Achterkant via poort", "Bellen bij aankomst"]) : "",
@@ -966,11 +1082,21 @@ $("g-go").addEventListener("click", () => {
   const b = $("g-go");
   if (klanten.length && b.textContent !== "Zeker? Je huidige klanten verdwijnen") { b.textContent = "Zeker? Je huidige klanten verdwijnen"; return; }
   const n = Math.max(10, Math.min(3000, parseInt($("g-n").value, 10) || 200));
-  klanten = makeTest(n); overrides = {}; dagPloegen = {}; startDag = TODAY;
-  index(); save();
+  klanten = makeTest(n); overrides = {}; dagPloegen = {};
+  index(); testGeschiedenis(); save();
   b.textContent = "Maak testklanten";
   const m = $("g-msg"); m.className = "msg ok"; m.textContent = n + " testklanten gemaakt. Bekijk ze bij Planning."; m.hidden = false;
 });
+
+// testklanten krijgen 60 dagen verleden: bijna alles afgevinkt, een paar achterstallig
+function testGeschiedenis() {
+  const r = rng(777);
+  startDag = TODAY - 60;
+  visits(startDag, TODAY - 1).forEach((v) => {
+    if (v.ov.skip) return;
+    if (r() < 0.96) overrides[key(v.k.id, v.orig)] = { done: true };
+  });
+}
 
 // ---------- back-up ----------
 $("b-export").addEventListener("click", () => {
@@ -1003,13 +1129,183 @@ $("w-go").addEventListener("click", () => {
   b.textContent = "Alles wissen";
 });
 
+// ---------- startpagina ----------
+let sMode = "week", sOff = 0;
+const mondayOf = (n) => n - (wd(n) - 1);
+function isoWeek(n) { const d = n + 4 - wd(n); const y = ymOf(d).y; const j1 = Math.round(Date.UTC(y, 0, 1) / DAY); return Math.floor((d - j1) / 7) + 1; }
+
+function buckets() {
+  const out = [];
+  if (sMode === "dag") {
+    const s = mondayOf(TODAY) - 7 + sOff * 14;
+    for (let n = s; n < s + 14; n++) if (wd(n) < 6) out.push({ a: n, b: n, label: fmtShort(n).replace(".", "") });
+  } else if (sMode === "week") {
+    const s = mondayOf(TODAY) - 5 * 7 + sOff * 56;
+    for (let i = 0; i < 8; i++) { const a = s + i * 7; out.push({ a, b: a + 6, label: "wk " + isoWeek(a) }); }
+  } else {
+    const c = ymOf(TODAY); const s = c.y * 12 + c.m - 4 + sOff * 6;
+    for (let i = 0; i < 6; i++) {
+      const idx = s + i, y = Math.floor(idx / 12), m = idx % 12;
+      const a = Math.round(Date.UTC(y, m, 1) / DAY), b = Math.round(Date.UTC(y, m + 1, 0) / DAY);
+      out.push({ a, b, label: new Date(a * DAY).toLocaleDateString("nl-BE", { timeZone: "UTC", month: "short", year: "2-digit" }) });
+    }
+  }
+  const all = visits(out[0].a, out[out.length - 1].b).filter((v) => !v.ov.skip);
+  out.forEach((bk) => {
+    const vs = all.filter((v) => v.date >= bk.a && v.date <= bk.b);
+    bk.nPlan = vs.length; bk.nDone = vs.filter((v) => v.ov.done).length;
+    bk.ePlan = vs.reduce((s, v) => s + prijsBeurt(v), 0);
+    bk.eDone = vs.filter((v) => v.ov.done).reduce((s, v) => s + prijsBeurt(v), 0);
+  });
+  return out;
+}
+
+function niceMax(v) { if (v <= 0) return 4; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
+function topRounded(x, y, w, h, r) {
+  if (h <= 0) return "";
+  r = Math.min(r, w / 2, h);
+  return "M" + x + "," + (y + h) + "V" + (y + r) + "Q" + x + "," + y + " " + (x + r) + "," + y + "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h) + "Z";
+}
+function drawBars(el, bks, kPlan, kDone, fmt) {
+  const W = 560, H = 230, L = 54, B = 26, T = 10, R = 6;
+  const ph = H - B - T, pw = W - L - R;
+  const max = niceMax(Math.max(1, ...bks.map((b) => Math.max(b[kPlan], b[kDone]))));
+  const gw = pw / bks.length, bw = Math.max(6, Math.min(22, gw * 0.34));
+  let svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Staafdiagram">';
+  for (let i = 0; i <= 4; i++) {
+    const v = (max / 4) * i, y = T + ph - (v / max) * ph;
+    svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="' + (i ? "#EDF1F5" : "#C8D3DF") + '" stroke-width="1"/>';
+    svg += '<text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="#5A6B7D">' + fmt(v) + "</text>";
+  }
+  bks.forEach((b, i) => {
+    const cx = L + gw * i + gw / 2;
+    const h1 = (b[kPlan] / max) * ph, h2 = (b[kDone] / max) * ph;
+    const x1 = cx - bw - 1, x2 = cx + 1;
+    const now = TODAY >= b.a && TODAY <= b.b;
+    if (now) svg += '<rect x="' + (L + gw * i + 2) + '" y="' + T + '" width="' + (gw - 4) + '" height="' + ph + '" fill="#F5F8FC" rx="6"/>';
+    svg += '<path d="' + topRounded(x1, T + ph - h1, bw, h1, 4) + '" fill="#9EC2F0"><title>' + b.label + " gepland: " + fmt(b[kPlan], true) + "</title></path>";
+    svg += '<path d="' + topRounded(x2, T + ph - h2, bw, h2, 4) + '" fill="#1769D3"><title>' + b.label + " uitgevoerd: " + fmt(b[kDone], true) + "</title></path>";
+    svg += '<rect x="' + (L + gw * i) + '" y="' + T + '" width="' + gw + '" height="' + ph + '" fill="transparent"><title>' + b.label + "\ngepland: " + fmt(b[kPlan], true) + "\nuitgevoerd: " + fmt(b[kDone], true) + "</title></rect>";
+    svg += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="' + (now ? "#0E2A47" : "#5A6B7D") + '"' + (now ? ' font-weight="700"' : "") + ">" + b.label + "</text>";
+  });
+  el.innerHTML = svg + "</svg>";
+}
+
+function lijstKnop(dt, naam, sub, rechts, onClick) {
+  const b = document.createElement("button");
+  const a = document.createElement("span"); a.className = "dt"; a.textContent = dt;
+  const n = document.createElement("span"); n.className = "nm"; n.textContent = naam + " ";
+  if (sub) { const s = document.createElement("small"); s.textContent = sub; n.appendChild(s); }
+  const r = document.createElement("span"); r.className = "small"; r.textContent = rechts;
+  b.appendChild(a); b.appendChild(n); b.appendChild(r);
+  b.addEventListener("click", onClick);
+  return b;
+}
+function leeg(el, t) { const p = document.createElement("p"); p.className = "muted small"; p.textContent = t; el.appendChild(p); }
+function openDag(n) { curDay = n; rapport = false; show("dag"); }
+
+function renderStart() {
+  // kerncijfers
+  const ma = mondayOf(TODAY), vr = ma + 4;
+  const week = visits(ma, vr).filter((v) => !v.ov.skip);
+  const c = ymOf(TODAY);
+  const m1 = Math.round(Date.UTC(c.y, c.m, 1) / DAY), m2 = Math.round(Date.UTC(c.y, c.m + 1, 0) / DAY);
+  const maand = visits(m1, m2).filter((v) => !v.ov.skip);
+  const omzetDone = maand.filter((v) => v.ov.done).reduce((s, v) => s + prijsBeurt(v), 0);
+  const omzetPlan = maand.reduce((s, v) => s + prijsBeurt(v), 0);
+  const lt = late(TODAY);
+  const actief = klanten.filter((k) => k.actief !== false).length;
+  const kp = $("s-kpis"); kp.innerHTML = "";
+  [
+    ["Uitgevoerd deze week", week.filter((v) => v.ov.done).length + " / " + week.length, "opdrachten afgevinkt"],
+    ["Omzet deze maand (excl. btw)", eur(omzetDone), "van " + eur(omzetPlan) + " gepland"],
+    ["Achterstallig", String(lt.length), "laatste " + INSTELLINGEN.ACHTERSTALLIG_DAGEN + " dagen"],
+    ["Actieve klanten", String(actief), (klanten.length - actief) + " inactief"]
+  ].forEach((x, i) => {
+    const d = document.createElement("div"); d.className = "kpi";
+    d.innerHTML = '<div class="l"></div><div class="v"></div><div class="s"></div>';
+    d.children[0].textContent = x[0]; d.children[1].textContent = x[1]; d.children[2].textContent = x[2];
+    if (i === 2 && lt.length) d.children[1].style.color = "var(--err)";
+    kp.appendChild(d);
+  });
+
+  // grafieken
+  const bks = buckets();
+  $("s-range").textContent = fmtShort(bks[0].a) + " – " + fmtShort(bks[bks.length - 1].b);
+  drawBars($("s-chart1"), bks, "nPlan", "nDone", (v) => String(Math.round(v)));
+  drawBars($("s-chart2"), bks, "ePlan", "eDone", (v, full) => full ? eur(v) : (v >= 1000 ? "€" + (Math.round(v / 100) / 10).toLocaleString("nl-BE") + "k" : "€" + Math.round(v)));
+
+  // resterend deze week
+  const rest = visits(TODAY, vr).filter((v) => !v.ov.skip && !v.ov.done).sort((a, b) => a.date - b.date || a.k.gemeente.localeCompare(b.k.gemeente));
+  const re = $("s-rest"); re.innerHTML = "";
+  if (!rest.length) leeg(re, "Niets meer gepland deze week.");
+  rest.slice(0, 10).forEach((v) => re.appendChild(lijstKnop(fmtShort(v.date), v.k.naam, v.k.gemeente, eur(prijsBeurt(v)), () => openDag(v.date))));
+  if (rest.length > 10) leeg(re, "+ " + (rest.length - 10) + " meer");
+
+  // achterstallig
+  const la = $("s-late"); la.innerHTML = "";
+  $("s-late-n").textContent = lt.length ? lt.length + " in totaal" : "";
+  if (!lt.length) leeg(la, "Geen achterstallige opdrachten.");
+  lt.sort((a, b) => b.date - a.date).slice(0, 10).forEach((v) => {
+    const t = takenVoorBeurt(v).map((x) => x.o).join(" + ");
+    la.appendChild(lijstKnop(fmtDatum(v.date), v.k.naam, t, eur(prijsBeurt(v)), () => openDag(TODAY)));
+  });
+
+  // recente klanten
+  const rc = $("s-recent"); rc.innerHTML = "";
+  const recent = klanten.slice().sort((a, b) => (b.aangemaakt || "").localeCompare(a.aangemaakt || "")).filter((k) => k.aangemaakt).slice(0, 8);
+  if (!recent.length) leeg(rc, "Nog geen nieuwe klanten toegevoegd (testklanten tellen niet mee).");
+  recent.forEach((k) => rc.appendChild(lijstKnop(fmtDatum(dn(k.aangemaakt.slice(0, 10))), k.naam, k.gemeente, SCHEMA_KORT[k.schema], () => { show("klanten"); openForm(k); })));
+
+  weer();
+}
+$("s-mode").addEventListener("change", () => { sMode = $("s-mode").value; sOff = 0; renderStart(); });
+$("s-prev").addEventListener("click", () => { sOff--; renderStart(); });
+$("s-next").addEventListener("click", () => { sOff++; renderStart(); });
+$("s-kl").addEventListener("click", () => show("klanten"));
+$("s-new").addEventListener("click", () => { show("klanten"); openForm(null); });
+
+// weer via Open-Meteo (gratis, geen sleutel nodig)
+let weerData = null, weerBezig = false;
+const WEER_TXT = (c) => c === 0 ? "Zonnig" : c <= 2 ? "Licht bewolkt" : c === 3 ? "Bewolkt" : c <= 48 ? "Mist" : c <= 57 ? "Motregen" : c <= 67 ? "Regen" : c <= 77 ? "Sneeuw" : c <= 82 ? "Buien" : c <= 86 ? "Sneeuwbuien" : "Onweer";
+const WIND = (deg) => deg == null ? "" : ["N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"][Math.round(deg / 45) % 8];
+function weer() {
+  if (weerData) return toonWeer();
+  if (weerBezig) return;
+  weerBezig = true;
+  const u = "https://api.open-meteo.com/v1/forecast?latitude=" + INSTELLINGEN.WEER_LAT + "&longitude=" + INSTELLINGEN.WEER_LON +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&timezone=Europe%2FBrussels&forecast_days=7";
+  fetch(u).then((r) => r.json()).then((d) => { weerData = d.daily; toonWeer(); })
+    .catch(() => { $("s-weer").textContent = "Weersverwachting niet beschikbaar."; })
+    .finally(() => { weerBezig = false; });
+}
+function toonWeer() {
+  const el = $("s-weer"); el.innerHTML = "";
+  weerData.time.forEach((iso, i) => {
+    const n = dn(iso);
+    const gepland = wd(n) < 6 ? visits(n, n).filter((v) => !v.ov.skip && !v.ov.done).length : 0;
+    const regen = weerData.precipitation_probability_max[i] || 0;
+    const d = document.createElement("button");
+    d.className = "wday" + (regen >= INSTELLINGEN.REGEN_WAARSCHUWING && gepland ? " nat" : "");
+    d.style.border = "none"; d.style.textAlign = "left"; d.style.font = "inherit"; d.style.cursor = wd(n) < 6 ? "pointer" : "default";
+    const add = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; d.appendChild(e); };
+    add("b", "", n === TODAY ? "Vandaag" : fmtShort(n));
+    add("span", "t", Math.round(weerData.temperature_2m_min[i]) + "° / " + Math.round(weerData.temperature_2m_max[i]) + "°");
+    add("span", "", WEER_TXT(weerData.weather_code[i]) + " · regen " + regen + "%");
+    add("span", "muted small", "Wind " + WIND(weerData.wind_direction_10m_dominant[i]) + " " + Math.round(weerData.wind_speed_10m_max[i]) + " km/u");
+    if (wd(n) < 6) add("span", gepland && regen >= INSTELLINGEN.REGEN_WAARSCHUWING ? "warn" : "small", gepland ? gepland + " klanten gepland" + (regen >= INSTELLINGEN.REGEN_WAARSCHUWING ? " – verzetten?" : "") : "niets gepland");
+    if (wd(n) < 6) d.addEventListener("click", () => openDag(n));
+    el.appendChild(d);
+  });
+}
+
 // ---------- start ----------
 $("logo").src = INSTELLINGEN.LOGO_URL;
 if (!klanten.length && INSTELLINGEN.AUTO_TESTKLANTEN > 0) {
-  klanten = makeTest(INSTELLINGEN.AUTO_TESTKLANTEN); overrides = {}; startDag = TODAY; index(); save();
+  klanten = makeTest(INSTELLINGEN.AUTO_TESTKLANTEN); overrides = {}; index(); testGeschiedenis(); save();
 }
 save();
-show("maand");
+show("start");
 </script>
 </body>
 </html>
