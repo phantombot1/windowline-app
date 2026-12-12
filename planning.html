@@ -235,7 +235,7 @@
 
     <div class="card wrap">
       <table>
-        <thead><tr><th>Naam</th><th>Adres</th><th>Gemeente</th><th>Schema</th><th>Per beurt</th><th>Volgende beurt</th><th></th></tr></thead>
+        <thead><tr><th>Naam</th><th>Adres</th><th>Om de</th><th>Werk</th><th>Per beurt</th><th>Volgende beurt</th><th></th></tr></thead>
         <tbody id="k-body"></tbody>
       </table>
       <div class="pager"><button class="btn sec small" id="k-prev">‹ Vorige</button><span id="k-page" class="muted"></span><button class="btn sec small" id="k-next">Volgende ›</button></div>
@@ -303,7 +303,8 @@ const INSTELLINGEN = {
 // ============================================================
 
 const SCHEMA_LABEL = { w2: "Elke 2 weken", m1: "Elke maand", m2: "Elke 2 maanden", m3: "Elke 3 maanden", m4: "Elke 4 maanden", m6: "Elke 6 maanden" };
-const WEEK_LABEL = ["", "1e", "2e", "3e", "4e", "laatste"];
+const SCHEMA_KORT = { w2: "2 weken", m1: "1 maand", m2: "2 maanden", m3: "3 maanden", m4: "4 maanden", m6: "6 maanden" };
+const WEEK_LABEL =["", "1e", "2e", "3e", "4e", "laatste"];
 const DAG_LABEL = ["", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag"];
 const DAY = 86400000;
 const $ = (id) => document.getElementById(id);
@@ -744,13 +745,22 @@ function renderKlanten() {
   const body = $("k-body"); body.innerHTML = "";
   arr.slice(page * PER, page * PER + PER).forEach((k) => {
     const tr = document.createElement("tr");
-    tr.appendChild(td(k.naam));
-    tr.appendChild(td(k.adres));
-    tr.appendChild(td(k.postcode + " " + k.gemeente));
-    tr.appendChild(td(schemaText(k), "small"));
-    const afroep = k.taken.filter((t) => t.a).length;
-    const cp = td(eur(vastePrijs(k)));
-    if (afroep) { const s = document.createElement("div"); s.className = "small muted"; s.textContent = "+ " + afroep + " op afroep"; cp.appendChild(s); }
+    const cn = td(); const nb = document.createElement("b"); nb.textContent = k.naam; cn.appendChild(nb);
+    if (k.notitie) { const s = document.createElement("div"); s.className = "small"; s.style.color = "var(--warn)"; s.textContent = "! " + k.notitie; cn.appendChild(s); }
+    tr.appendChild(cn);
+    const ca = td(k.adres); const gm = document.createElement("div"); gm.className = "small muted"; gm.textContent = k.postcode + " " + k.gemeente; ca.appendChild(gm);
+    tr.appendChild(ca);
+    tr.appendChild(td(SCHEMA_KORT[k.schema]));
+    const cw = td(); const ul = document.createElement("ul"); ul.className = "taken"; ul.style.marginTop = "0";
+    k.taken.forEach((t) => {
+      const li = document.createElement("li");
+      const s = document.createElement("span"); s.textContent = t.o + (t.a ? " (op afroep)" : ""); if (t.a) s.className = "muted";
+      const pr = document.createElement("span"); pr.className = "pr"; pr.textContent = eur(+t.p || 0);
+      li.appendChild(s); li.appendChild(pr); ul.appendChild(li);
+    });
+    cw.appendChild(ul); cw.style.minWidth = "280px";
+    tr.appendChild(cw);
+    const cp = td(eur(vastePrijs(k))); cp.style.fontWeight = "700";
     tr.appendChild(cp);
     const nv = nextVisit(k);
     tr.appendChild(td(nv === null ? "-" : fmtShort(nv)));
