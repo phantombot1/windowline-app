@@ -139,6 +139,7 @@
     <nav class="tabs">
       <button data-v="start" class="on">Start</button>
       <button data-v="maand">Planning</button>
+      <button data-v="inbox">Inbox <span class="badge" id="nav-badge" hidden style="background:var(--err);color:#fff"></span></button>
       <button data-v="klanten">Klanten</button>
       <button data-v="data">Gegevens</button>
     </nav>
@@ -154,6 +155,18 @@
     </div>
 
     <div class="kpis" id="s-kpis"></div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="ploeghead"><h2>Klantenapp</h2><span class="muted small" id="h-regel"></span><span class="spacer"></span>
+        <button class="btn sec small" id="h-instel">Instellen</button>
+        <button class="btn sec small" id="h-sync">Synchroniseren</button>
+        <button class="btn small" id="h-inbox">Inbox</button></div>
+      <div id="h-msg" class="msg" hidden style="margin-bottom:10px"></div>
+      <div class="cols" style="margin:0">
+        <div><b style="color:var(--navy)" id="h-titel"></b><div class="lst" id="h-lijst"></div></div>
+        <div><b style="color:var(--navy)">Nieuwe berichten uit de app</b><div class="lst" id="h-nieuw"></div></div>
+      </div>
+    </div>
 
     <div class="card" style="margin-bottom:16px">
       <div class="toolbar" style="margin-bottom:4px">
@@ -248,6 +261,18 @@
     </div>
   </section>
 
+  <!-- INBOX -->
+  <section id="v-inbox" hidden>
+    <div class="toolbar">
+      <h1>Inbox</h1><span class="muted" id="i-count"></span>
+      <span class="spacer"></span>
+      <select id="i-filter" aria-label="Welke berichten"><option value="0">Nog te verwerken</option><option value="1">Alles (ook verwerkt)</option></select>
+      <button class="btn sec" id="i-refresh">Vernieuwen</button>
+    </div>
+    <div id="i-msg" class="msg" hidden style="margin-bottom:12px"></div>
+    <div id="i-list" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
   <!-- KLANTEN -->
   <section id="v-klanten" hidden>
     <div class="toolbar">
@@ -321,6 +346,17 @@
   <section id="v-data" hidden>
     <h1 style="margin-bottom:16px">Gegevens</h1>
     <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <div class="card" id="h-card" style="display:flex;flex-direction:column;gap:10px;grid-column:1/-1">
+        <h2>Koppeling met de klantenapp</h2>
+        <p class="muted" style="margin:0">De planning stuurt je klanten en de beurten van de komende weken naar de server. De klantenapp toont ze, en de antwoorden van klanten komen terug in je Inbox.</p>
+        <div class="grid2">
+          <label class="f">Wachtwoord van de server (ADMIN_KEY)<input id="h-key" type="password" autocomplete="off"></label>
+          <label class="f">Herinnering in de app, hoeveel dagen op voorhand<select id="h-dagen"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>7</option></select></label>
+          <label class="f">Uur van de pushmelding<input id="h-uur" type="time" step="900"></label>
+        </div>
+        <p class="muted small" style="margin:0">Het wachtwoord blijft alleen in deze browser. Het uur wordt gebruikt zodra de echte pushmelding er is; tot dan ziet de klant de herinnering als hij de app opent.</p>
+        <div class="toolbar" style="margin:0"><button class="btn" id="h-save">Opslaan en verbinden</button><span id="h-saved" class="muted small"></span></div>
+      </div>
       <div class="card" style="display:flex;flex-direction:column;gap:10px">
         <h2>Testklanten maken</h2>
         <p class="muted" style="margin:0">Maakt verzonnen klanten in de buurt van Aartselaar, met alle schema's en met taken (gelijkvloers, verdiep, binnenkant op afroep, ...). Je huidige klanten en planning worden vervangen.</p>
@@ -377,6 +413,16 @@ const INSTELLINGEN = {
   WEER_LON: 4.38,
   REGEN_WAARSCHUWING: 60,
 
+  // Server die de planning en de klantenapp verbindt (Cloudflare Worker)
+  SERVER_URL: "https://windowline-api.kirk-992.workers.dev",
+
+  // Hoeveel dagen vooruit de planning beurten naar de app stuurt
+  SYNC_DAGEN_VOORUIT: 42,
+
+  // Standaard voor herinneringen (aan te passen bij Gegevens, dit is alleen de beginwaarde)
+  HERINNERING_DAGEN: 2,
+  HERINNERING_UUR: "21:00",
+
   // Logo
   LOGO_URL: "https://windowline.be/images/logo.png"
 };
@@ -421,6 +467,7 @@ function save() {
     localStorage.setItem("wlp_overrides", JSON.stringify(overrides));
     localStorage.setItem("wlp_start", JSON.stringify(startDag));
     localStorage.setItem("wlp_ploegen", JSON.stringify(dagPloegen));
+    if (typeof planSync === "function") planSync();
   } catch (e) { const m = $("b-msg"); m.className = "msg err"; m.textContent = "Opslaan lukte niet: de browser heeft geen plaats meer."; m.hidden = false; }
 }
 
@@ -572,12 +619,14 @@ let curY = ymOf(TODAY).y, curM = ymOf(TODAY).m;
 let curDay = TODAY;
 let rapport = false;
 function show(v) {
-  ["start", "maand", "dag", "klanten", "data"].forEach((s) => { $("v-" + s).hidden = s !== v; });
+  ["start", "maand", "dag", "inbox", "klanten", "data"].forEach((s) => { $("v-" + s).hidden = s !== v; });
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v || (v === "dag" && b.dataset.v === "maand")));
   if (v === "start") renderStart();
   if (v === "maand") renderMonth();
   if (v === "dag") renderDay();
   if (v === "klanten") renderKlanten();
+  if (v === "data") vulInstel();
+  if (v === "inbox") laadInbox();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
@@ -675,6 +724,9 @@ function visitRow(v, D, isLate, np) {
   const c1 = td(); c1.style.minWidth = "260px";
   const b = document.createElement("b"); b.textContent = v.k.naam; c1.appendChild(b);
   if (v.date !== v.orig) { const s = document.createElement("span"); s.className = "badge mv"; s.textContent = "verzet van " + fmtShort(v.orig); c1.appendChild(s); }
+  const appSt = statusMap[key(v.k.id, v.orig)];
+  if (appSt === "bevestigd") { const s = document.createElement("span"); s.className = "badge"; s.style.background = "var(--okbg)"; s.style.color = "var(--ok)"; s.textContent = "✓ bevestigd in app"; c1.appendChild(s); }
+  if (appSt === "kan_niet") { const s = document.createElement("span"); s.className = "badge"; s.style.background = "var(--errbg)"; s.style.color = "var(--err)"; s.textContent = "✗ kan niet (app)"; c1.appendChild(s); }
   if (isLate) { const s = document.createElement("span"); s.className = "badge"; s.style.background = "#fff"; s.textContent = fmtShort(v.date); c1.appendChild(s); }
   if (v.k.nr) { const s = document.createElement("span"); s.className = "small muted"; s.textContent = "  #" + v.k.nr; c1.appendChild(s); }
   if (v.k.instructie) { const s = document.createElement("div"); s.className = "instr"; s.textContent = "⚠ " + v.k.instructie; c1.appendChild(s); }
@@ -1129,6 +1181,155 @@ $("w-go").addEventListener("click", () => {
   b.textContent = "Alles wissen";
 });
 
+// ---------- koppeling met server en klantenapp ----------
+let instel = load("instel", {});
+const hDagen = () => +(instel.dagen || INSTELLINGEN.HERINNERING_DAGEN);
+const hUur = () => instel.uur || INSTELLINGEN.HERINNERING_UUR;
+let statusMap = {};      // bezoek-id -> "bevestigd" | "kan_niet"
+let inbox = [];
+let laatsteSync = load("laatsteSync", null);
+let syncTimer = null;
+
+async function api(pad, opties) {
+  if (!instel.key) throw new Error("Nog geen wachtwoord ingesteld (Gegevens → Koppeling met de klantenapp).");
+  const o = Object.assign({ headers: {} }, opties || {});
+  o.headers["X-Admin-Key"] = instel.key;
+  if (o.body && typeof o.body !== "string") { o.body = JSON.stringify(o.body); o.headers["Content-Type"] = "application/json"; }
+  const r = await fetch(INSTELLINGEN.SERVER_URL + pad, o);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.fout || ("Server gaf fout " + r.status));
+  return d;
+}
+const SOORT = { bevestigd: ["✓ Bevestigd", "ok"], kan_niet: ["✗ Kan niet", "err"], afwezig: ["Afwezig", "warn"], vraag: ["Vraag", "acc"], interesse: ["Interesse", "acc"], nieuwe_klant: ["Nieuwe klant", "acc"] };
+
+async function syncNu(stil) {
+  if (!instel.key) { if (!stil) toonSyncMsg("err", "Stel eerst het wachtwoord in bij Gegevens."); return; }
+  const van = TODAY, tot = TODAY + INSTELLINGEN.SYNC_DAGEN_VOORUIT;
+  const metNr = klanten.filter((k) => k.nr);
+  const bezoeken = visits(van, tot).filter((v) => v.k.nr && v.k.actief !== false && !v.ov.skip && !v.ov.done)
+    .map((v) => ({ id: key(v.k.id, v.orig), nr: v.k.nr, datum: isoOf(v.date), werk: takenVoorBeurt(v).map((t) => t.o) }));
+  try {
+    const r = await api("/admin/sync", { method: "POST", body: {
+      van: isoOf(van), tot: isoOf(tot),
+      klanten: metNr.map((k) => ({ nr: k.nr, postcode: k.postcode, naam: k.naam, actief: k.actief !== false })),
+      bezoeken, instellingen: { herinnering_dagen: hDagen() }
+    } });
+    laatsteSync = r.tijd; try { localStorage.setItem("wlp_laatsteSync", JSON.stringify(laatsteSync)); } catch (e) {}
+    if (!stil) toonSyncMsg("ok", r.klanten + " klanten en " + r.bezoeken + " beurten naar de app gestuurd.");
+    await haalStatus();
+  } catch (e) { toonSyncMsg("err", "Synchroniseren lukte niet: " + e.message); }
+}
+function toonSyncMsg(cls, t) { const m = $("h-msg"); if (!m) return; m.className = "msg " + cls; m.textContent = t; m.hidden = false; }
+// na elke wijziging in de planning: 3 seconden later automatisch doorsturen
+function planSync() { try { if (!instel.key) return; } catch (e) { return; } clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNu(true), 3000); }
+
+async function haalStatus() {
+  if (!instel.key) return;
+  try {
+    const [b, i] = await Promise.all([api("/admin/bezoeken?van=" + isoOf(TODAY - 7)), api("/admin/berichten")]);
+    statusMap = {}; b.bezoeken.forEach((x) => { statusMap[x.id] = x.status; });
+    inbox = i.berichten;
+    const badge = $("nav-badge"); badge.textContent = inbox.length; badge.hidden = !inbox.length;
+    const zicht = ["start", "dag"].find((x) => !$("v-" + x).hidden);
+    if (zicht === "start") renderHerinnering();
+    if (zicht === "dag") renderDay();
+  } catch (e) { toonSyncMsg("err", "Geen verbinding met de server: " + e.message); }
+}
+
+function renderHerinnering() {
+  const verbonden = !!instel.key;
+  $("h-regel").textContent = verbonden ? ("herinnering " + hDagen() + " dag" + (hDagen() > 1 ? "en" : "") + " op voorhand · laatst gesynchroniseerd " + (laatsteSync ? new Date(laatsteSync).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "nog nooit")) : "nog niet gekoppeld";
+  const voorDag = TODAY + hDagen();
+  const lijst = visits(voorDag, voorDag).filter((v) => !v.ov.skip && !v.ov.done && v.k.nr).sort((a, b) => a.k.naam.localeCompare(b.k.naam));
+  $("h-titel").textContent = "In de app: herinnering voor " + fmtShort(voorDag) + " (" + lijst.length + " klanten)";
+  const el = $("h-lijst"); el.innerHTML = "";
+  if (!lijst.length) leeg(el, "Geen klanten gepland op " + fmtShort(voorDag) + ".");
+  lijst.slice(0, 8).forEach((v) => {
+    const st = statusMap[key(v.k.id, v.orig)];
+    el.appendChild(lijstKnop("#" + v.k.nr, v.k.naam, v.k.gemeente, st === "bevestigd" ? "✓ bevestigd" : st === "kan_niet" ? "✗ kan niet" : "wacht", () => openDag(v.date)));
+  });
+  if (lijst.length > 8) leeg(el, "+ " + (lijst.length - 8) + " meer");
+  const nw = $("h-nieuw"); nw.innerHTML = "";
+  if (!verbonden) leeg(nw, "Stel het wachtwoord in bij Gegevens om de app te koppelen.");
+  else if (!inbox.length) leeg(nw, "Geen nieuwe berichten.");
+  inbox.slice(0, 6).forEach((b) => nw.appendChild(lijstKnop(new Date(b.aangemaakt).toLocaleDateString("nl-BE", { day: "2-digit", month: "2-digit" }), b.naam || "Onbekend", (SOORT[b.soort] || [b.soort])[0], b.nr ? "#" + b.nr : "", () => show("inbox"))));
+}
+$("h-instel").addEventListener("click", () => { show("data"); $("h-card").scrollIntoView({ behavior: "smooth" }); });
+$("h-sync").addEventListener("click", () => syncNu(false));
+$("h-inbox").addEventListener("click", () => show("inbox"));
+function vulInstel() { $("h-dagen").value = String(hDagen()); $("h-uur").value = hUur(); $("h-key").value = instel.key || ""; $("h-saved").textContent = ""; }
+$("h-save").addEventListener("click", async () => {
+  instel = { dagen: +$("h-dagen").value, uur: $("h-uur").value || INSTELLINGEN.HERINNERING_UUR, key: $("h-key").value.trim() };
+  try { localStorage.setItem("wlp_instel", JSON.stringify(instel)); } catch (e) {}
+  $("h-saved").textContent = "Verbinden…";
+  try { await api("/admin/berichten"); $("h-saved").textContent = "Verbonden met de server. Klanten worden doorgestuurd…"; await syncNu(true); $("h-saved").textContent = "Verbonden en gesynchroniseerd."; }
+  catch (e) { $("h-saved").textContent = "Niet gelukt: " + e.message; }
+});
+
+// ---------- inbox ----------
+async function laadInbox() {
+  const m = $("i-msg"); m.hidden = true;
+  const lijst = $("i-list"); lijst.innerHTML = "";
+  if (!instel.key) { m.className = "msg err"; m.textContent = "Nog niet gekoppeld. Stel het wachtwoord in bij Gegevens."; m.hidden = false; return; }
+  try {
+    const d = await api("/admin/berichten" + ($("i-filter").value === "1" ? "?alle=1" : ""));
+    const berichten = d.berichten;
+    $("i-count").textContent = berichten.filter((b) => !b.verwerkt).length + " te verwerken";
+    if (!berichten.length) leeg(lijst, "Geen berichten.");
+    berichten.forEach((b) => lijst.appendChild(berichtKaart(b)));
+  } catch (e) { m.className = "msg err"; m.textContent = e.message; m.hidden = false; }
+}
+function regel(box, label, waarde) {
+  if (!waarde) return;
+  const d = document.createElement("div"); d.style.fontSize = "14px";
+  const l = document.createElement("span"); l.className = "muted"; l.textContent = label + ": ";
+  const w = document.createElement("span"); w.textContent = waarde;
+  d.appendChild(l); d.appendChild(w); box.appendChild(d);
+}
+function berichtKaart(b) {
+  const c = document.createElement("div"); c.className = "card"; c.style.display = "flex"; c.style.flexDirection = "column"; c.style.gap = "6px";
+  if (b.verwerkt) c.style.opacity = "0.6";
+  const h = document.createElement("div"); h.className = "ploeghead"; h.style.marginBottom = "0";
+  const so = SOORT[b.soort] || [b.soort, "acc"];
+  const lab = document.createElement("span"); lab.className = "pl " + (so[1] === "ok" ? "ok" : so[1] === "err" ? "hi" : so[1] === "warn" ? "lo" : "none"); lab.textContent = so[0];
+  const nm = document.createElement("b"); nm.textContent = (b.naam || "Onbekend") + (b.nr ? "  #" + b.nr : "");
+  const tm = document.createElement("span"); tm.className = "muted small"; tm.textContent = new Date(b.aangemaakt).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  h.appendChild(lab); h.appendChild(nm); h.appendChild(tm); c.appendChild(h);
+  const d = b.data || {};
+  const fmtIso = (x) => x ? fmtLong(dn(x)) : "";
+  if (b.soort === "bevestigd" || b.soort === "kan_niet") { regel(c, "Bezoek", fmtIso(d.bezoek)); regel(c, "Reden", d.reden); }
+  if (b.soort === "afwezig") { regel(c, "Afwezig van", fmtIso(d.van)); regel(c, "Tot en met", fmtIso(d.tot)); regel(c, "Buitenramen mogen toch", d.buitenramen); regel(c, "Opmerking", d.opmerking); }
+  if (b.soort === "vraag") { regel(c, "Onderwerp", d.onderwerp); regel(c, "Vraag", d.vraag); }
+  if (b.soort === "interesse") { regel(c, "Dienst", d.dienst); regel(c, "Opmerking", d.opmerking); }
+  if (b.soort === "nieuwe_klant" || !b.nr) { regel(c, "Gsm", d.gsm); regel(c, "Adres", [d.adres, d.gemeente].filter(Boolean).join(", ")); regel(c, "Dienst", d.dienst); regel(c, "Vraag", d.vraag); }
+  const acts = document.createElement("div"); acts.className = "acts"; acts.style.marginTop = "6px";
+  const knop = (t, cls, fn) => { const x = document.createElement("button"); x.className = "btn small " + cls; x.textContent = t; x.addEventListener("click", fn); acts.appendChild(x); return x; };
+  const klant = b.nr ? klanten.find((k) => String(k.nr) === String(b.nr)) : null;
+  if (d.bezoek) knop("Open die dag", "sec", () => openDag(dn(d.bezoek)));
+  if (b.soort === "afwezig" && d.van) knop("Open " + fmtShort(dn(d.van)), "sec", () => openDag(dn(d.van)));
+  if (klant) knop("Klantenfiche", "sec", () => { show("klanten"); openForm(klant); });
+  if (!b.nr) knop("Als klant aanmaken", "sec", () => {
+    show("klanten"); openForm(null);
+    $("f-naam").value = b.naam || d.naam || ""; $("f-gsm").value = d.gsm || ""; $("f-adres").value = d.adres || ""; $("f-gemeente").value = d.gemeente || "";
+  });
+  if (b.heeft_foto) {
+    const fb = knop("Foto bekijken", "sec", async () => {
+      fb.disabled = true; fb.textContent = "Laden…";
+      try { const f = await api("/admin/foto/" + b.id); const img = document.createElement("img"); img.src = f.foto; img.alt = "Foto van de klant"; img.style.maxWidth = "100%"; img.style.maxHeight = "420px"; img.style.borderRadius = "10px"; c.appendChild(img); fb.remove(); }
+      catch (e) { fb.textContent = "Foto laden mislukt"; }
+    });
+  }
+  const sp = document.createElement("span"); sp.className = "spacer"; acts.appendChild(sp);
+  knop(b.verwerkt ? "Terugzetten" : "✓ Verwerkt", b.verwerkt ? "sec" : "", async () => {
+    try { await api("/admin/berichten/" + b.id + "/verwerkt", { method: "POST", body: { terug: !!b.verwerkt } }); await haalStatus(); laadInbox(); }
+    catch (e) { alert(e.message); }
+  });
+  c.appendChild(acts);
+  return c;
+}
+$("i-filter").addEventListener("change", laadInbox);
+$("i-refresh").addEventListener("click", async () => { await haalStatus(); laadInbox(); });
+
 // ---------- startpagina ----------
 let sMode = "week", sOff = 0;
 const mondayOf = (n) => n - (wd(n) - 1);
@@ -1257,6 +1458,7 @@ function renderStart() {
   if (!recent.length) leeg(rc, "Nog geen nieuwe klanten toegevoegd (testklanten tellen niet mee).");
   recent.forEach((k) => rc.appendChild(lijstKnop(fmtDatum(dn(k.aangemaakt.slice(0, 10))), k.naam, k.gemeente, SCHEMA_KORT[k.schema], () => { show("klanten"); openForm(k); })));
 
+  renderHerinnering();
   weer();
 }
 $("s-mode").addEventListener("change", () => { sMode = $("s-mode").value; sOff = 0; renderStart(); });
@@ -1306,6 +1508,7 @@ if (!klanten.length && INSTELLINGEN.AUTO_TESTKLANTEN > 0) {
 }
 save();
 show("start");
+if (instel.key) { syncNu(true); setInterval(haalStatus, 120000); }
 </script>
 </body>
 </html>

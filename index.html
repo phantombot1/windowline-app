@@ -82,6 +82,8 @@
   .status { display: flex; align-items: center; gap: 10px; border-radius: 14px; padding: 12px 14px; font-size: 15px; font-weight: 700; }
   .status.ok { background: var(--okbg); color: var(--ok); }
   .status.err { background: var(--errbg); color: var(--err); font-size: 14px; font-weight: 600; }
+  .status.warn { background: #FFF1DC; color: #8A4B00; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  ul.werk { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: var(--text); line-height: 1.5; }
 
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .tile {
@@ -170,7 +172,6 @@
     </div>
 
     <div class="card" id="login-klant">
-      <label class="field">Je naam<input type="text" id="in-naam" autocomplete="name" placeholder="bv. Jan Janssens"></label>
       <label class="field">Klantnummer<input type="text" id="in-nr" inputmode="numeric" placeholder="bv. 10482"></label>
       <label class="field">Postcode<input type="text" id="in-pc" inputmode="numeric" autocomplete="postal-code" placeholder="bv. 2630"></label>
       <div id="login-err" class="status err" hidden></div>
@@ -205,18 +206,25 @@
       <h1 id="greet">Dag</h1>
 
       <div class="card" id="visit-card">
+        <div class="status warn" id="visit-remind" hidden></div>
         <span class="eyebrow">Volgend bezoek</span>
-        <span class="big" id="visit-date"></span>
-        <span class="small" id="visit-sub"></span>
-        <div class="row" id="visit-btns" style="margin-top:12px">
+        <span class="big" id="visit-date">Laden…</span>
+        <ul class="werk" id="visit-werk"></ul>
+        <div class="row" id="visit-btns" style="margin-top:12px" hidden>
           <button class="btn" id="btn-confirm">Bevestigen</button>
-          <button class="btn secondary" id="btn-nofit">Past niet</button>
+          <button class="btn secondary" id="btn-nofit">Kan niet</button>
+        </div>
+        <div id="visit-nofit" hidden style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+          <label class="field">Waarom past het niet? (mag leeg)<textarea id="nofit-reden" rows="2" placeholder="bv. we zijn die week op vakantie"></textarea></label>
+          <div class="row"><button class="btn" id="btn-nofit-send">Doorgeven</button><button class="btn secondary" id="btn-nofit-cancel">Annuleren</button></div>
         </div>
         <div class="status ok" id="visit-ok" style="margin-top:12px" hidden>
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.5"><path d="M5 12l5 5 9-10"/></svg>
           <span>Bevestigd. Tot dan!</span>
         </div>
+        <div class="status err" id="visit-nok" style="margin-top:12px" hidden>Doorgegeven dat het niet past. We nemen contact op voor een nieuwe datum.</div>
         <div class="status err" id="visit-err" style="margin-top:12px" hidden></div>
+        <div class="small" id="visit-more" style="margin-top:8px"></div>
       </div>
 
       <div class="card" id="welcome-card" hidden>
@@ -264,7 +272,7 @@
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
         <span id="d-photo-label">Foto toevoegen</span>
       </label>
-      <p class="small" id="d-photo-off" hidden>Foto's sturen kan binnenkort. Zet voorlopig een korte uitleg bij je opmerking.</p>
+      
       <div class="status err" id="d-err" hidden></div>
       <button class="btn" id="btn-interest">Ik heb interesse</button>
     </section>
@@ -319,15 +327,11 @@
 // INSTELLINGEN — alleen hier iets aanpassen
 // ============================================================
 const INSTELLINGEN = {
-  // Plak hier de link van je Formspree-formulier (ziet eruit als https://formspree.io/f/abcdwxyz)
-  FORMSPREE_URL: "https://formspree.io/f/mpppvonz",
+  // Server die de app met de planning verbindt (Cloudflare Worker)
+  SERVER_URL: "https://windowline-api.kirk-992.workers.dev",
 
-  // Foto's meesturen? Alleen op true zetten met een betaald Formspree-abonnement.
-  FOTO_UPLOAD_AAN: false,
-
-  // Testgegevens voor het volgende bezoek (later komt dit uit Plan en Was)
-  TEST_VOLGEND_BEZOEK: "Woensdag 9 december",
-  TEST_SCHEMA: "Glaswas binnen en buiten · elke 2 maanden",
+  // Foto's worden verkleind tot maximaal zoveel pixels breed of hoog
+  FOTO_MAX_PIXELS: 1280,
 
   // Contact
   TELEFOON_TOON: "0486 04 83 73",
@@ -377,34 +381,49 @@ $("btn-call").href = "tel:" + INSTELLINGEN.TELEFOON_LINK;
 $("q-tel").href = "tel:" + INSTELLINGEN.TELEFOON_LINK;
 $("q-tel").textContent = INSTELLINGEN.TELEFOON_TOON;
 
-// ---------- versturen naar Formspree ----------
-async function send(type, fields, file) {
-  if (INSTELLINGEN.FORMSPREE_URL.includes("PLAK_HIER")) {
-    throw new Error("De Formspree-link is nog niet ingevuld in INSTELLINGEN.");
-  }
-  const fd = new FormData();
-  const naam = profile ? profile.naam : "onbekend";
-  fd.append("_subject", "Windowline app: " + type + " – " + naam);
-  fd.append("Soort melding", type);
-  fd.append("Klanttype", profile && profile.type === "nieuw" ? "Nieuwe klant" : "Bestaande klant");
-  fd.append("Naam", naam);
-  if (profile && profile.nr) fd.append("Klantnummer", profile.nr);
-  if (profile && profile.postcode) fd.append("Postcode", profile.postcode);
-  if (profile && profile.gsm) fd.append("Gsm", profile.gsm);
-  if (profile && profile.adres) fd.append("Adres", profile.adres + ", " + (profile.gemeente || ""));
-  Object.keys(fields).forEach((k) => fd.append(k, fields[k]));
-  if (file && INSTELLINGEN.FOTO_UPLOAD_AAN) fd.append("Foto", file);
-  const res = await fetch(INSTELLINGEN.FORMSPREE_URL, { method: "POST", body: fd, headers: { Accept: "application/json" } });
-  if (!res.ok) throw new Error("Versturen lukte niet. Probeer het straks opnieuw of bel ons.");
+// ---------- praten met de server ----------
+async function api(pad, body) {
+  let r;
+  try { r = await fetch(INSTELLINGEN.SERVER_URL + pad, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }); }
+  catch (e) { throw new Error("Geen verbinding. Controleer je internet en probeer opnieuw."); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.fout || "Er ging iets mis. Probeer het straks opnieuw of bel ons.");
+  return d;
+}
+const login = () => profile && profile.type === "klant" ? { nr: profile.nr, postcode: profile.postcode } : {};
+
+// bericht naar de inbox van de planning
+async function send(soort, data, foto) {
+  const extra = profile && profile.type === "nieuw" ? { naam: profile.naam, gsm: profile.gsm, adres: profile.adres, gemeente: profile.gemeente } : {};
+  return api("/app/bericht", Object.assign(login(), { soort, data: Object.assign(extra, data), foto: foto || null }));
+}
+
+// foto verkleinen op de gsm zelf, zodat ze snel verstuurd wordt
+function verkleinFoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = INSTELLINGEN.FOTO_MAX_PIXELS;
+      const sc = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/jpeg", 0.72));
+    };
+    img.onerror = () => reject(new Error("Deze foto kan niet gelezen worden. Probeer een andere."));
+    img.src = URL.createObjectURL(file);
+  });
 }
 
 function showErr(id, msg) { const el = $(id); el.textContent = msg; el.hidden = !msg; }
 
-async function submit(btn, errId, type, fields, file, doneText) {
+async function submit(btn, errId, soort, data, fotoFile, doneText) {
   showErr(errId, "");
   btn.disabled = true; const label = btn.textContent; btn.textContent = "Even geduld…";
   try {
-    await send(type, fields, file);
+    const foto = fotoFile ? await verkleinFoto(fotoFile) : null;
+    await send(soort, data, foto);
     $("done-text").textContent = doneText;
     go("klaar");
     return true;
@@ -426,6 +445,7 @@ function go(screen) {
     b.classList.toggle("on", t === screen || (t === "diensten" && screen === "dienst"));
   });
   if (screen === "afwezig") renderCal();
+  if (screen === "home" && profile && profile.type === "klant" && bezoek !== undefined) laadBezoek();
   window.scrollTo(0, 0);
 }
 
@@ -437,10 +457,6 @@ function startApp() {
   const isNew = profile.type === "nieuw";
   $("visit-card").hidden = isNew;
   $("welcome-card").hidden = !isNew;
-  $("visit-date").textContent = INSTELLINGEN.TEST_VOLGEND_BEZOEK;
-  $("visit-sub").textContent = INSTELLINGEN.TEST_SCHEMA;
-  const confirmed = store.get("confirmed", "") === INSTELLINGEN.TEST_VOLGEND_BEZOEK;
-  $("visit-btns").hidden = confirmed; $("visit-ok").hidden = !confirmed;
   renderServices();
   go("home");
 }
@@ -456,12 +472,17 @@ $("btn-toggle-nieuw").addEventListener("click", () => {
   $("login-nieuw").hidden = !toNew; $("login-klant").hidden = toNew;
   $("btn-toggle-nieuw").textContent = toNew ? "Al klant? Meld je aan" : "Nieuwe klant? Klik hier";
 });
-$("btn-login").addEventListener("click", () => {
-  const naam = $("in-naam").value.trim(), nr = $("in-nr").value.trim(), pc = $("in-pc").value.trim();
-  if (!naam || !nr || !pc) { showErr("login-err", "Vul je naam, klantnummer en postcode in."); return; }
+$("btn-login").addEventListener("click", async () => {
+  const nr = $("in-nr").value.trim(), pc = $("in-pc").value.trim();
+  if (!nr || !pc) { showErr("login-err", "Vul je klantnummer en postcode in."); return; }
   showErr("login-err", "");
-  profile = { type: "klant", naam, nr, postcode: pc };
-  store.set("profile", profile); startApp();
+  const b = $("btn-login"); b.disabled = true; b.textContent = "Even geduld…";
+  try {
+    const d = await api("/app/login", { nr, postcode: pc });
+    profile = { type: "klant", naam: d.naam, nr: d.nr, postcode: pc };
+    store.set("profile", profile); startApp();
+  } catch (e) { showErr("login-err", e.message); }
+  b.disabled = false; b.textContent = "Aanmelden";
 });
 $("btn-nieuw").addEventListener("click", () => {
   const naam = $("nw-naam").value.trim(), gsm = $("nw-gsm").value.trim(), adres = $("nw-adres").value.trim(), gem = $("nw-gemeente").value.trim();
@@ -476,18 +497,49 @@ $("btn-logout").addEventListener("click", () => { store.del("profile"); store.de
 document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
 $("btn-back").addEventListener("click", () => go(current === "dienst" ? "diensten" : "home"));
-$("btn-nofit").addEventListener("click", () => go("afwezig"));
 $("btn-promo").addEventListener("click", () => openService("oprit"));
-$("btn-confirm").addEventListener("click", async () => {
-  const btn = $("btn-confirm"); showErr("visit-err", "");
-  btn.disabled = true; btn.textContent = "Even geduld…";
+
+let bezoek = null;
+const fmtIso = (iso, opt) => new Date(iso + "T12:00:00").toLocaleDateString("nl-BE", opt || { weekday: "long", day: "numeric", month: "long" });
+async function laadBezoek() {
+  showErr("visit-err", "");
+  $("visit-btns").hidden = true; $("visit-ok").hidden = true; $("visit-nok").hidden = true; $("visit-nofit").hidden = true; $("visit-remind").hidden = true;
+  $("visit-werk").innerHTML = ""; $("visit-more").textContent = "";
   try {
-    await send("Bezoek bevestigd", { "Bezoek": INSTELLINGEN.TEST_VOLGEND_BEZOEK });
-    store.set("confirmed", INSTELLINGEN.TEST_VOLGEND_BEZOEK);
-    $("visit-btns").hidden = true; $("visit-ok").hidden = false;
-  } catch (e) { showErr("visit-err", e.message); }
-  btn.disabled = false; btn.textContent = "Bevestigen";
-});
+    const d = await api("/app/bezoeken", login());
+    if (d.naam && d.naam !== profile.naam) { profile.naam = d.naam; store.set("profile", profile); }
+    bezoek = d.bezoeken[0] || null;
+    if (!bezoek) { $("visit-date").textContent = "Nog geen bezoek gepland"; return; }
+    const datum = fmtIso(bezoek.datum);
+    $("visit-date").textContent = datum.charAt(0).toUpperCase() + datum.slice(1);
+    bezoek.werk.forEach((w) => { const li = document.createElement("li"); li.textContent = w; $("visit-werk").appendChild(li); });
+    const nu = new Date(); nu.setHours(12, 0, 0, 0);
+    const dagen = Math.round((new Date(bezoek.datum + "T12:00:00") - nu) / 86400000);
+    if (bezoek.status === "gepland" && dagen >= 0 && dagen <= d.herinnering_dagen) {
+      $("visit-remind").textContent = dagen === 0 ? "Herinnering: we komen vandaag." : dagen === 1 ? "Herinnering: we komen morgen. Bevestig je even?" : "Herinnering: we komen over " + dagen + " dagen. Bevestig je even?";
+      $("visit-remind").hidden = false;
+    }
+    $("visit-btns").hidden = bezoek.status !== "gepland";
+    $("visit-ok").hidden = bezoek.status !== "bevestigd";
+    $("visit-nok").hidden = bezoek.status !== "kan_niet";
+    if (d.bezoeken.length > 1) $("visit-more").textContent = "Daarna: " + d.bezoeken.slice(1).map((b) => fmtIso(b.datum, { day: "numeric", month: "long" })).join(", ");
+  } catch (e) {
+    $("visit-date").textContent = "Bezoek kon niet geladen worden";
+    showErr("visit-err", e.message);
+    if (/aangemeld|niet meer actief/i.test(e.message)) { store.del("profile"); profile = null; startLogin(); }
+  }
+}
+async function antwoord(status, reden, btn) {
+  showErr("visit-err", "");
+  const label = btn.textContent; btn.disabled = true; btn.textContent = "Even geduld…";
+  try { await api("/app/antwoord", Object.assign(login(), { bezoekId: bezoek.id, status, reden: reden || "" })); await laadBezoek(); }
+  catch (e) { showErr("visit-err", e.message); }
+  btn.disabled = false; btn.textContent = label;
+}
+$("btn-confirm").addEventListener("click", () => antwoord("bevestigd", "", $("btn-confirm")));
+$("btn-nofit").addEventListener("click", () => { $("visit-btns").hidden = true; $("visit-nofit").hidden = false; $("nofit-reden").focus(); });
+$("btn-nofit-cancel").addEventListener("click", () => { $("visit-nofit").hidden = true; $("visit-btns").hidden = false; });
+$("btn-nofit-send").addEventListener("click", () => antwoord("kan_niet", $("nofit-reden").value.trim(), $("btn-nofit-send")));
 
 // ---------- diensten ----------
 function svgIcon(inner, size) { return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true">' + inner + "</svg>"; }
@@ -517,8 +569,6 @@ function openService(id) {
   $("d-photo").value = "";
   $("d-photo-ok").hidden = true;
   $("d-photo-label").textContent = "Foto toevoegen";
-  $("d-photo-btn").hidden = !INSTELLINGEN.FOTO_UPLOAD_AAN;
-  $("d-photo-off").hidden = INSTELLINGEN.FOTO_UPLOAD_AAN;
   showErr("d-err", "");
   go("dienst");
 }
@@ -533,8 +583,8 @@ $("d-photo").addEventListener("change", () => {
 
 $("btn-interest").addEventListener("click", async () => {
   const f = $("d-photo").files[0];
-  const ok = await submit($("btn-interest"), "d-err", "Interesse " + svc.t.toLowerCase(),
-    { "Dienst": svc.t, "Opmerking": $("d-note").value.trim() || "-" }, f,
+  const ok = await submit($("btn-interest"), "d-err", "interesse",
+    { dienst: svc.t, opmerking: $("d-note").value.trim() }, f,
     "We hebben je interesse in " + svc.t.toLowerCase() + " ontvangen. Je krijgt snel een prijs op maat.");
   if (ok) { const ints = store.get("interests", {}); ints[svc.id] = true; store.set("interests", ints); renderServices(); }
 });
@@ -583,11 +633,11 @@ $("cal-next").addEventListener("click", () => { calMonth = new Date(calMonth.get
 $("btn-absence").addEventListener("click", async () => {
   if (!range.from) { showErr("a-err", "Tik eerst in de kalender op je eerste dag."); return; }
   const to = range.to || range.from;
-  const ok = await submit($("btn-absence"), "a-err", "Afwezigheid", {
-    "Afwezig van": fmt(range.from),
-    "Afwezig tot en met": fmt(to),
-    "Buitenramen mogen toch": $("a-outside").checked ? "Ja" : "Nee",
-    "Opmerking": $("a-note").value.trim() || "-"
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const ok = await submit($("btn-absence"), "a-err", "afwezig", {
+    van: iso(range.from), tot: iso(to),
+    buitenramen: $("a-outside").checked ? "Ja" : "Nee",
+    opmerking: $("a-note").value.trim()
   }, null, "Je afwezigheid is doorgegeven. We passen je bezoek aan.");
   if (ok) { range = { from: null, to: null }; $("a-note").value = ""; }
 });
@@ -607,7 +657,7 @@ renderChips();
 $("btn-question").addEventListener("click", async () => {
   const msg = $("q-msg").value.trim();
   if (!msg) { showErr("q-err", "Typ eerst je vraag."); return; }
-  const ok = await submit($("btn-question"), "q-err", "Vraag (" + topic + ")", { "Onderwerp": topic, "Vraag": msg }, null,
+  const ok = await submit($("btn-question"), "q-err", "vraag", { onderwerp: topic, vraag: msg }, null,
     "Je vraag is verstuurd. We antwoorden je zo snel mogelijk.");
   if (ok) $("q-msg").value = "";
 });
